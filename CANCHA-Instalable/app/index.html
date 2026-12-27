@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CANCHA">
+<meta name="application-name" content="CANCHA Padel Manager">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="theme-color" content="#101a2c">
+<title>CANCHA — Padel Manager</title>
+<style>
+:root{--bg:#f4f6f9;--surface:#fff;--ink:#172338;--muted:#778398;--line:#e7ebf1;--navy:#101a2c;--navy2:#192943;--mint:#5bd6b0;--mint-dark:#168b6a;--blue:#4778ed;--red:#e45f69;--amber:#e6a23c;--shadow:0 10px 32px rgba(23,35,56,.06);--radius:18px}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid rgba(71,120,237,.22);outline-offset:2px}
+.app{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}
+.sidebar{background:var(--navy);color:#fff;padding:25px 16px 18px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:11px;padding:0 12px 34px;font-weight:800;letter-spacing:.4px;font-size:18px}.brand-mark{height:34px;width:34px;border-radius:11px;background:var(--mint);display:grid;place-items:center;color:#0f2632;font-size:18px;font-weight:900}.brand small{font-size:10px;letter-spacing:1.8px;color:#93a1b7;display:block;margin-top:2px;font-weight:700}
+.nav-caption{font-size:10px;letter-spacing:1.5px;color:#71809a;font-weight:800;padding:0 13px 10px}.nav{display:grid;gap:6px}.nav-btn{border:0;background:transparent;color:#aab5c7;border-radius:11px;text-align:left;padding:12px 13px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:650;transition:.18s}.nav-btn .ico{width:19px;text-align:center;font-size:16px}.nav-btn:hover{background:#1a2a43;color:#fff}.nav-btn.active{background:#243851;color:#fff;box-shadow:inset 3px 0 0 var(--mint)}.sidebar-spacer{flex:1}.sidebar-note{margin:12px 4px 0;padding:14px;border:1px solid #2a3a52;border-radius:14px;color:#aebbd0;font-size:11px;line-height:1.55}.sidebar-note strong{display:block;color:#e9eff7;font-size:12px;margin-bottom:4px}.sidebar-footer{padding:16px 12px 0;color:#65748c;font-size:10px}
+.main{min-width:0}.topbar{height:76px;background:rgba(255,255,255,.86);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 38px;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}.crumb{font-size:12px;color:var(--muted)}.crumb strong{color:var(--ink);font-weight:750}.top-actions{display:flex;align-items:center;gap:10px}.save-indicator{font-size:11px;color:#8692a4;display:flex;align-items:center;gap:7px;margin-right:8px}.save-dot{height:7px;width:7px;border-radius:50%;background:var(--mint-dark)}
+.content{max-width:1440px;margin:0 auto;padding:31px 38px 54px}.view{display:none}.view.active{display:block}.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:27px}.eyebrow{font-size:10px;font-weight:850;letter-spacing:1.8px;color:var(--mint-dark);text-transform:uppercase;margin-bottom:8px}.page-head h1{font-size:27px;letter-spacing:-.8px;margin:0 0 7px;font-weight:800}.page-head p{color:var(--muted);font-size:13px;margin:0;line-height:1.55}.btn{border:1px solid transparent;border-radius:11px;padding:10px 15px;font-size:12px;font-weight:750;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.18s;white-space:nowrap}.btn-primary{background:var(--navy);color:#fff}.btn-primary:hover{background:#223650;transform:translateY(-1px)}.btn-accent{background:var(--mint);color:#103326}.btn-accent:hover{background:#78e3c1;transform:translateY(-1px)}.btn-light{background:#fff;border-color:var(--line);color:#46536a}.btn-light:hover{border-color:#bbc5d3;background:#fafbfd}.btn-danger{background:#fff4f4;color:#bf4651;border-color:#f5d8db}.btn-small{padding:7px 10px;font-size:11px;border-radius:9px}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.grid{display:grid;gap:17px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}.stat-card,.panel,.zone-card,.empty-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}.stat-card{padding:18px 19px;min-height:112px}.stat-top{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px;font-weight:650}.stat-icon{height:30px;width:30px;border-radius:10px;display:grid;place-items:center;background:#edf8f4;color:#15936c;font-size:15px}.stat-number{font-size:28px;letter-spacing:-1px;font-weight:850;margin-top:11px}.stat-sub{font-size:10px;color:#94a0b0;margin-top:1px}.overview-grid{grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr)}.panel{padding:21px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}.panel-title{font-size:14px;font-weight:800}.panel-sub{font-size:11px;color:var(--muted);margin-top:4px}.pill{font-size:10px;color:#4e6178;background:#f1f4f8;border-radius:99px;padding:5px 9px;font-weight:750}.welcome{background:linear-gradient(120deg,#14243b,#203c54);color:white;border-radius:var(--radius);padding:25px 25px 22px;position:relative;overflow:hidden;margin-bottom:18px}.welcome:after{content:"";position:absolute;width:240px;height:240px;border:1px solid rgba(91,214,176,.15);border-radius:50%;right:-40px;top:-120px;box-shadow:0 0 0 28px rgba(91,214,176,.035),0 0 0 58px rgba(91,214,176,.025)}.welcome-tag{font-size:10px;text-transform:uppercase;letter-spacing:1.6px;color:#80e4c5;font-weight:850}.welcome h2{font-size:22px;letter-spacing:-.5px;margin:9px 0 7px;position:relative;z-index:1}.welcome p{font-size:12px;color:#b9c8d9;line-height:1.55;margin:0;max-width:540px;position:relative;z-index:1}.welcome-actions{display:flex;gap:9px;margin-top:18px;position:relative;z-index:1}.welcome .btn-light{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.17);color:#fff}.welcome .btn-light:hover{background:rgba(255,255,255,.16)}
+.steps{display:grid;gap:14px}.step{display:flex;gap:12px;align-items:flex-start}.step-num{width:27px;height:27px;flex:0 0 27px;border-radius:9px;background:#eef8f4;color:#128860;display:grid;place-items:center;font-size:11px;font-weight:850}.step strong{font-size:12px;display:block;margin:1px 0 3px}.step span{color:var(--muted);font-size:11px;line-height:1.5;display:block}.progress-track{height:6px;background:#eff2f6;border-radius:99px;overflow:hidden;margin-top:14px}.progress-fill{height:100%;background:var(--mint-dark);border-radius:99px;transition:width .2s}.progress-caption{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:7px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:17px}.toolbar-left{display:flex;gap:10px;align-items:center}.input{background:#fff;border:1px solid #dfe5ec;border-radius:10px;padding:10px 12px;color:var(--ink);font-size:12px;min-width:0}.input::placeholder{color:#a1abba}.input:focus{border-color:#8ca8e9;outline:3px solid rgba(71,120,237,.12)}.player-form{display:flex;gap:9px}.player-form .input{width:260px}.muted{color:var(--muted)}.player-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.player-row{display:flex;align-items:center;justify-content:space-between;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:#fff}.player-info{display:flex;gap:10px;align-items:center;min-width:0}.avatar{width:32px;height:32px;border-radius:10px;background:#edf2fb;color:#4266b5;display:grid;place-items:center;font-size:11px;font-weight:850;flex:0 0 32px}.player-name{font-size:12px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.player-meta{font-size:10px;color:#9aa5b4;margin-top:3px}.remove-btn{border:0;background:transparent;color:#a3adbb;font-size:17px;padding:3px 7px;border-radius:7px}.remove-btn:hover{background:#fff0f1;color:var(--red)}.notice{padding:12px 14px;border-radius:11px;background:#f1f8ff;border:1px solid #dceafa;color:#526b8d;font-size:11px;line-height:1.5;margin-bottom:15px}.notice.warning{background:#fff9ed;border-color:#f6e7c8;color:#8d6a2d}.notice.success{background:#effaf5;border-color:#d6f1e5;color:#27795d}
+.empty-card{padding:44px 25px;text-align:center;box-shadow:none}.empty-icon{height:52px;width:52px;border-radius:16px;background:#eff8f5;color:#168d69;display:grid;place-items:center;margin:0 auto 15px;font-size:24px}.empty-card h3{margin:0 0 6px;font-size:16px}.empty-card p{max-width:440px;margin:0 auto 17px;color:var(--muted);font-size:12px;line-height:1.6}.zone-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.zone-card{overflow:hidden}.zone-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line);background:#fcfdfd}.zone-name{font-size:13px;font-weight:850}.zone-count{font-size:10px;color:var(--muted)}.table-wrap{overflow-x:auto}.standings{width:100%;border-collapse:collapse;min-width:410px}.standings th{font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:#99a4b3;font-weight:800;background:#fff;padding:10px 8px;text-align:center}.standings th:first-child,.standings td:first-child{text-align:left;padding-left:16px}.standings td{font-size:10px;padding:10px 8px;text-align:center;border-top:1px solid #f0f2f5;color:#66748a}.standings td.team-cell{text-align:left;color:var(--ink);font-size:11px;font-weight:750;min-width:145px}.rank{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:6px;background:#f1f4f8;color:#728096;font-size:9px;font-weight:850;margin-right:7px}.rank.qual{background:#e6f8f1;color:#13865f}.qual-row{background:#fbfefc}.team-members{font-size:9px;color:#9aa5b4;font-weight:500;margin-top:3px}.zone-match-list{padding:13px 16px 16px;border-top:1px solid var(--line);background:#fbfcfd}.zone-match-title{font-size:10px;color:#8a96a7;font-weight:800;text-transform:uppercase;letter-spacing:.9px;margin:0 0 9px}.match-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf0f4}.match-row:last-child{border-bottom:0}.match-teams{min-width:0;display:grid;gap:3px}.match-team{font-size:10px;color:#536178;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.match-team.winner{font-weight:850;color:#11845e}.match-score{font-size:10px;color:#758196;white-space:nowrap;text-align:right}.match-action{margin-left:8px;flex:0 0 auto}.status{font-size:9px;border-radius:99px;padding:5px 8px;background:#f1f4f7;color:#8491a2;font-weight:800}.status.done{background:#eaf8f2;color:#16835e}.status.bye{background:#eef3ff;color:#4e70c4}
+.playoff-wrap{overflow-x:auto;padding-bottom:12px}.bracket{display:flex;align-items:stretch;gap:18px;min-width:max-content}.bracket-round{width:260px;display:flex;flex-direction:column;gap:11px}.round-heading{font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:850;color:#526078;padding:2px 2px 5px}.bracket-match{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px;box-shadow:0 4px 14px rgba(23,35,56,.035)}.bracket-meta{font-size:9px;color:#a0aaba;display:flex;justify-content:space-between;margin-bottom:9px}.bracket-side{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 9px;border-radius:8px;background:#f8f9fb;margin-top:5px;font-size:10px;color:#617087}.bracket-side.win{background:#eaf8f2;color:#117d59;font-weight:850}.bracket-side.empty{color:#b1bac6;font-style:italic}.bracket-score{font-size:9px;white-space:nowrap}.bracket-footer{display:flex;justify-content:flex-end;margin-top:9px}.bracket-connector{width:18px;display:grid;place-items:center;color:#c3ccd8;font-size:20px}.champion{padding:20px;border:1px solid #d9eee6;background:linear-gradient(120deg,#f0fbf6,#fff);border-radius:15px;margin-bottom:17px;display:flex;gap:13px;align-items:center}.trophy{font-size:24px}.champion strong{font-size:13px;display:block}.champion span{font-size:11px;color:#728274;display:block;margin-top:3px}
+.modal{border:0;border-radius:18px;padding:0;width:min(460px,calc(100vw - 30px));box-shadow:0 22px 80px rgba(8,18,36,.25)}.modal::backdrop{background:rgba(12,22,39,.55);backdrop-filter:blur(3px)}.modal-head{padding:21px 22px 14px;border-bottom:1px solid var(--line)}.modal-head h3{font-size:16px;margin:0 0 5px}.modal-head p{font-size:11px;color:var(--muted);margin:0}.modal-body{padding:19px 22px}.score-sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:17px}.score-side{background:#f5f7fa;border-radius:10px;padding:10px;font-size:10px;font-weight:800;line-height:1.4}.score-side:last-child{text-align:right}.set-grid{display:grid;gap:9px}.set-row{display:grid;grid-template-columns:70px 1fr 1fr;gap:9px;align-items:center}.set-label{font-size:10px;color:#8290a3;font-weight:750}.set-row .input{text-align:center;width:100%;padding:10px 7px}.modal-actions{padding:14px 22px 20px;display:flex;justify-content:flex-end;gap:8px}.modal-hint{font-size:10px;color:#8894a5;line-height:1.45;margin-top:13px}.field-label{font-size:10px;color:#778398;font-weight:800;display:block;margin-bottom:6px}
+.toast{position:fixed;bottom:22px;right:22px;background:#14243b;color:#fff;padding:12px 16px;border-radius:11px;font-size:11px;font-weight:700;box-shadow:0 12px 35px rgba(12,22,39,.22);opacity:0;transform:translateY(12px);pointer-events:none;transition:.22s;z-index:20}.toast.show{opacity:1;transform:translateY(0)}.mobile-menu{display:none}
+@media(max-width:1050px){.app{grid-template-columns:210px 1fr}.content{padding:26px 24px}.topbar{padding:0 24px}.stats{grid-template-columns:repeat(2,1fr)}.overview-grid{grid-template-columns:1fr}.zone-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.app{display:block}.sidebar{position:fixed;z-index:10;left:-260px;width:248px;transition:left .2s}.sidebar.open{left:0}.mobile-menu{display:inline-flex}.topbar{height:64px;padding:0 16px}.content{padding:22px 15px 40px}.page-head{display:block}.page-head>.btn{margin-top:14px}.page-head h1{font-size:23px}.stats{gap:9px}.stat-card{padding:14px;min-height:98px}.stat-number{font-size:24px}.player-list{grid-template-columns:1fr}.toolbar{align-items:flex-start;flex-direction:column}.toolbar-left{width:100%}.player-form{width:100%}.player-form .input{width:100%}.save-indicator{display:none}.welcome{padding:21px}.welcome h2{font-size:19px}.top-actions .btn{padding:8px 10px;font-size:10px}}
+
+.pair-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pair-form .input{width:190px}
+.inline-result{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.inline-score-grid{display:grid;gap:5px}.inline-score-line{display:flex;align-items:center;justify-content:flex-end;gap:5px}.inline-score-label{width:47px;font-size:8px;letter-spacing:.45px;color:#8793a4;font-weight:850;text-transform:uppercase}.score-box{width:37px;height:31px;padding:4px 3px;text-align:center;border:1px solid #dfe5ec;border-radius:8px;background:#fff;color:#172338;font-size:12px;font-weight:800}.score-box:focus{outline:3px solid rgba(71,120,237,.12);border-color:#8ca8e9}.score-dash{font-size:11px;color:#9aa5b4;font-weight:700}.inline-result .btn{align-self:center}.match-row{display:grid;grid-template-columns:minmax(150px,1fr) auto;align-items:center;gap:14px}.match-meta{font-size:9px;color:#9aa5b4;margin-bottom:3px}.match-team{max-width:280px}.match-team.winner{color:#11845e}.bracket-score-editor{margin-top:10px;padding-top:9px;border-top:1px solid #eef1f5}.bracket-match .inline-result{justify-content:flex-start}.bracket-match .inline-score-line{justify-content:flex-start}.bracket-match .inline-result .btn{margin-left:auto}.round-badge{font-size:9px;color:#8b97a8;font-weight:800;margin-right:6px}
+@media(max-width:700px){.pair-form{display:grid;grid-template-columns:1fr;width:100%}.pair-form .input{width:100%}.match-row{grid-template-columns:1fr;gap:9px}.inline-result{justify-content:space-between}.score-box{width:42px}}
+
+
+.qualification-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:17px 19px;margin:13px 0 17px;background:#fff;border:1px solid #e7ebf1;border-radius:14px;box-shadow:0 4px 14px rgba(30,48,75,.035)}.qualification-copy{min-width:0}.qualification-preview{margin-top:8px;font-size:11px;color:#7e8a9b}.qualification-preview strong{color:#1e3448}.qualification-control{width:205px;flex:0 0 205px}.qualification-control .field-label{display:block;margin-bottom:6px}.qualification-control .input{width:100%}
+@media(max-width:650px){.qualification-panel{align-items:stretch;flex-direction:column;gap:13px}.qualification-control{width:100%;flex-basis:auto}}
+
+
+.roster-form{display:grid;grid-template-columns:minmax(220px,1.6fr) minmax(135px,.7fr) minmax(115px,.55fr) auto;gap:9px;align-items:center}.roster-form .input{width:100%}.roster-search{width:220px}.roster-table{width:100%;border-collapse:collapse;min-width:760px}.roster-table th{font-size:9px;letter-spacing:.7px;text-transform:uppercase;color:#98a4b4;text-align:left;padding:11px 10px;background:#fbfcfd;white-space:nowrap}.roster-table td{font-size:11px;color:#57667b;padding:10px;border-top:1px solid #edf0f4;white-space:nowrap}.roster-table td:first-child{font-weight:800;color:#1d2a3d}.roster-table .input{padding:7px 8px;font-size:10px;min-width:78px}.roster-table .category-select{min-width:68px}.roster-table .gender-select{min-width:105px}.stat-number-cell{font-weight:850;color:#1e3448!important;font-variant-numeric:tabular-nums}.player-actions{display:flex;gap:6px;align-items:center}.player-actions .btn{padding:6px 8px;font-size:10px}.player-status{display:inline-flex;border-radius:99px;padding:4px 7px;font-size:9px;font-weight:800}.player-status.active{background:#eaf8f1;color:#168b6a}.player-status.inactive{background:#f1f3f6;color:#7c8797}.update-app-btn{width:100%;margin-bottom:9px;background:#1b2b42;border:1px solid #35465f;color:#dce7f2;justify-content:center}.update-app-btn:hover{background:#263b56;color:#fff}.new-tournament-modal{width:min(760px,calc(100vw - 28px));max-height:92vh;overflow:auto}.new-tournament-modal form{max-height:92vh;display:flex;flex-direction:column}.new-tournament-modal .modal-body{overflow:auto}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.form-span{grid-column:1/-1}.form-field .input{min-width:0}.pair-signup-block{margin-top:21px;border:1px solid var(--line);border-radius:14px;padding:15px;background:#fcfdfd}.pair-signup-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.pair-select-row{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;align-items:end}.pair-select-row .input{width:100%}.draft-pair-list{display:grid;gap:7px;margin-top:12px}.draft-pair-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;background:#fff;border:1px solid #e9edf2;border-radius:10px}.draft-pair-name{font-size:11px;font-weight:800;color:#29374b}.draft-pair-meta{font-size:9px;color:#98a4b3;margin-top:3px}.quick-add-player{margin-top:14px;padding-top:12px;border-top:1px solid #e9edf2}.quick-add-player summary{font-size:10px;color:#557168;font-weight:800;cursor:pointer}.quick-add-grid{display:grid;grid-template-columns:1.4fr .8fr .6fr auto;gap:8px;margin-top:11px}.quick-add-grid .input{width:100%;font-size:10px;padding:8px}.draft-empty{padding:14px;border-radius:10px;background:#fff;border:1px dashed #dce3eb;color:#8a97a8;text-align:center;font-size:10px;margin-top:12px}.sum-config{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;padding:12px;border:1px solid #dcefe7;background:#f7fcfa;border-radius:10px}.sum-config[hidden]{display:none}.sum-note{grid-column:1/-1;font-size:10px;color:#6b7c8e;line-height:1.5}.draft-pair-row.invalid{border-color:#f2c4c8;background:#fff9f9}.draft-pair-error{font-size:9px;color:#bd4b56;margin-top:4px}.category-rule-note{font-size:10px;color:#7b8797;line-height:1.5;margin-top:6px}
+@media(max-width:800px){.roster-form{grid-template-columns:1fr 1fr}.roster-form #playerName{grid-column:1/-1}.roster-form button{grid-column:1/-1}.pair-select-row{grid-template-columns:1fr 1fr}.pair-select-row button{grid-column:1/-1}.quick-add-grid{grid-template-columns:1fr 1fr}.quick-add-grid button{grid-column:1/-1}.roster-search{width:100%}}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}.form-span{grid-column:auto}.pair-select-row{grid-template-columns:1fr}.pair-select-row button{grid-column:auto}.quick-add-grid{grid-template-columns:1fr}.quick-add-grid button{grid-column:auto}.sum-config{grid-template-columns:1fr}.roster-form{grid-template-columns:1fr}.roster-form #playerName,.roster-form button{grid-column:auto}.panel-head{align-items:flex-start;flex-wrap:wrap}}
+
+
+@media(max-width:700px){
+  .input, input, select, textarea{font-size:16px!important}
+  .score-box{font-size:16px;width:44px;height:38px}
+  .btn{min-height:40px}
+  .content{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+  .toast{left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center}
+}
+#installAppBtn[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">⌁</div><div>CANCHA<small>PADEL MANAGER</small></div></div>
+    <div class="nav-caption">TORNEO</div>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="overview"><span class="ico">▦</span>Resumen</button>
+      <button class="nav-btn" data-view="players"><span class="ico">♧</span>Jugadores</button>
+      <button class="nav-btn" data-view="zones"><span class="ico">▤</span>Zonas</button>
+      <button class="nav-btn" data-view="playoffs"><span class="ico">⌘</span>Eliminatorias</button>
+    </nav>
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-note"><strong>Tu torneo, en orden.</strong>Los datos se guardan en este dispositivo. Una vez instalada, podés usar CANCHA sin conexión.</div>
+    <div class="sidebar-footer"><button class="btn btn-small update-app-btn" id="checkUpdatesBtn" type="button" hidden>↻ Buscar actualizaciones</button><div id="appVersionLabel">CANCHA MANAGER · VERSIÓN 3.3.0</div></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px"><button class="btn btn-light mobile-menu" id="mobileMenu">☰</button><div class="crumb">CANCHA <span style="color:#c6ced9;margin:0 7px">/</span> <strong id="crumbName">Resumen</strong></div></div>
+      <div class="top-actions"><div class="save-indicator"><span class="save-dot"></span>Guardado en este equipo</div><button class="btn btn-accent btn-small" id="installAppBtn" type="button" hidden>＋ Instalar app</button><button class="btn btn-light btn-small" data-action="export">↓ Exportar</button><button class="btn btn-light btn-small" data-action="import">↑ Importar</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+    </header>
+    <div class="content">
+      <section class="view active" id="view-overview">
+        <div class="page-head"><div><div class="eyebrow">CENTRO DE CONTROL</div><h1>Resumen del torneo</h1><p>Organizá el cuadro, seguí los resultados y llevá el torneo de principio a fin.</p></div><button class="btn btn-primary" data-action="new-tournament">＋ Nuevo torneo</button></div>
+        <div class="welcome" id="welcomeBanner"></div>
+        <div class="grid stats" id="statsGrid"></div>
+        <div class="grid overview-grid">
+          <div class="panel"><div class="panel-head"><div><div class="panel-title">Estado del torneo</div><div class="panel-sub">Un vistazo rápido a cómo viene la competencia.</div></div><span class="pill" id="tournamentStatus">SIN INICIAR</span></div><div id="overviewProgress"></div></div>
+          <div class="panel"><div class="panel-head"><div><div class="panel-title">Cómo funciona</div><div class="panel-sub">El flujo de trabajo de CANCHA.</div></div></div><div class="steps"><div class="step"><div class="step-num">1</div><div><strong>Armá el padrón individual</strong><span>Registrá una sola vez a cada jugador, su género y su categoría.</span></div></div><div class="step"><div class="step-num">2</div><div><strong>Creá un torneo</strong><span>Elegí categoría y modalidad, y anotá las parejas que vienen juntas para ese evento.</span></div></div><div class="step"><div class="step-num">3</div><div><strong>Sorteá y cargá resultados</strong><span>CANCHA arma las zonas y actualiza las estadísticas de cada jugador.</span></div></div><div class="step"><div class="step-num">4</div><div><strong>Historial individual</strong><span>Los puntos, partidos ganados y perdidos, campeonatos y subcampeonatos se acumulan entre torneos.</span></div></div></div></div>
+        </div>
+      </section>
+      <section class="view" id="view-players">
+        <div class="page-head"><div><div class="eyebrow">PADRÓN DEL CLUB</div><h1>Jugadores</h1><p>El padrón es individual y permanente. Las parejas se arman nuevamente dentro de cada torneo.</p></div><div class="pill" id="playerCountPill">0 JUGADORES</div></div>
+        <div class="panel" style="margin-bottom:17px">
+          <div class="panel-head"><div><div class="panel-title">Agregar jugador al padrón</div><div class="panel-sub">Registralo una sola vez. Su historial individual se conserva aunque cambie de pareja.</div></div></div>
+          <form class="roster-form" id="playerForm">
+            <input class="input" id="playerName" maxlength="50" placeholder="Nombre y apellido" autocomplete="off" required>
+            <select class="input" id="playerGender" required><option value="">Género</option><option value="M">Masculino</option><option value="F">Femenino</option></select>
+            <select class="input" id="playerCategory" required><option value="8va">8va</option><option value="7ma">7ma</option><option value="6ta">6ta</option><option value="5ta">5ta</option><option value="4ta">4ta</option><option value="3ra">3ra</option><option value="2da">2da</option><option value="1ra">1ra</option></select>
+            <button class="btn btn-primary" type="submit">＋ Agregar jugador</button>
+          </form>
+        </div>
+        <div class="notice">Las estadísticas individuales suman los partidos de zona y eliminatorias de todos los torneos guardados. CANCHA asigna <strong>3 puntos por cada partido ganado</strong> y registra campeón/subcampeón cuando se completa la final.</div>
+        <div class="panel">
+          <div class="panel-head"><div><div class="panel-title">Estadísticas individuales</div><div class="panel-sub" id="playersSubtitle">Todavía no hay jugadores registrados.</div></div><input id="playerSearch" class="input roster-search" placeholder="Buscar jugador..."></div>
+          <div id="playersList"></div>
+        </div>
+      </section>
+      <section class="view" id="view-zones">
+        <div class="page-head"><div><div class="eyebrow">FASE DE GRUPOS</div><h1>Zonas</h1><p>Partidos todos contra todos. Cargá los marcadores para actualizar las posiciones.</p></div><span class="pill" id="zonesPill">SIN SORTEO</span></div>
+        <div id="zonesContent"></div>
+      </section>
+      <section class="view" id="view-playoffs">
+        <div class="page-head"><div><div class="eyebrow">FASE FINAL</div><h1>Eliminatorias</h1><p>El cuadro se arma con los mejores de cada zona y avanza con cada resultado.</p></div><span class="pill" id="playoffsPill">PENDIENTE</span></div>
+        <div id="playoffsContent"></div>
+      </section>
+    </div>
+  </main>
+</div>
+<dialog class="modal new-tournament-modal" id="newDialog">
+  <form id="newTournamentForm">
+    <div class="modal-head"><h3>Nuevo torneo</h3><p>Configurá el evento y anotá las parejas que participan esta vez. Las parejas no se guardan como padrón.</p></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field form-span"><label class="field-label" for="tournamentName">NOMBRE DEL TORNEO</label><input class="input" style="width:100%" id="tournamentName" maxlength="50" placeholder="Ej. Americano de los viernes" value="Torneo de Pádel"></div>
+        <div class="form-field"><label class="field-label" for="tournamentCategory">CATEGORÍA DEL TORNEO</label><select class="input" style="width:100%" id="tournamentCategory"><option>8va</option><option>7ma</option><option>6ta</option><option>5ta</option><option>4ta</option><option>3ra</option><option>2da</option><option>1ra</option><option value="Suma">Suma por categorías…</option></select><div class="category-rule-note" id="categoryRuleNote">En una categoría estándar, un jugador puede anotarse en su categoría o en una superior, pero no en una categoría inferior a su nivel.</div></div>
+        <div class="form-field"><label class="field-label" for="tournamentModality">MODALIDAD</label><select class="input" style="width:100%" id="tournamentModality"><option value="Masculino">Masculino</option><option value="Femenino">Femenino</option><option value="Mixto">Mixto</option></select></div>
+        <div class="form-field form-span"><label class="field-label" for="setsPerMatch">FORMATO DE LOS PARTIDOS</label><select class="input" style="width:100%" id="setsPerMatch"><option value="1">1 set directo</option><option value="2">2 sets + super tie-break si quedan 1–1</option></select></div>
+      </div>
+      <div class="sum-config" id="sumConfig" hidden>
+        <div><label class="field-label" for="sumLimit">SUMA DEL TORNEO</label><input class="input" style="width:100%" id="sumLimit" type="number" min="2" max="16" step="1" value="12"></div>
+        <div><label class="field-label" for="sumRule">REGLA DE INSCRIPCIÓN</label><select class="input" style="width:100%" id="sumRule"><option value="max">La suma no puede superar el tope</option><option value="exact">La suma debe ser exacta</option></select></div>
+        <div class="sum-note">Cada categoría vale su número: 8va = 8, 7ma = 7… 1ra = 1. Ejemplo: 4ta + 8va = 12. Podés usar un tope máximo o exigir que la suma sea exacta.</div>
+      </div>
+      <div class="form-field form-span" style="margin-top:10px"><label class="field-label" for="categoryEligibility">REGLA DE CATEGORÍA</label><select class="input" style="width:100%" id="categoryEligibility"><option value="strict">Respetar categoría (recomendado)</option><option value="any">Permitir cualquier categoría</option></select><div class="category-rule-note">Con “Respetar categoría”, por ejemplo, un jugador de 3ra no puede anotarse en un torneo de 8va. Los jugadores sí pueden subir a una categoría más alta.</div></div>
+      <div class="pair-signup-block">
+        <div class="pair-signup-head"><div><div class="panel-title">Inscripción de parejas</div><div class="panel-sub">Elegí dos jugadores del padrón para formar cada dupla de este torneo.</div></div><span class="pill" id="draftPairCount">0 PAREJAS</span></div>
+        <div class="pair-select-row">
+          <div><label class="field-label" for="draftPlayerA">JUGADOR 1</label><select class="input" id="draftPlayerA" style="width:100%"><option value="">Seleccionar jugador</option></select></div>
+          <div><label class="field-label" for="draftPlayerB">JUGADOR 2</label><select class="input" id="draftPlayerB" style="width:100%"><option value="">Seleccionar jugador</option></select></div>
+          <button class="btn btn-accent" type="button" data-action="add-draft-pair">＋ Añadir pareja</button>
+        </div>
+        <div id="draftPairsList"></div>
+        <div id="draftPairFeedback" class="modal-hint">Primero agregá jugadores al padrón y después formá las parejas para este evento.</div>
+        <details class="quick-add-player">
+          <summary>¿Falta alguien? Agregar jugador al padrón sin salir del torneo</summary>
+          <div class="quick-add-grid">
+            <input class="input" id="quickPlayerName" maxlength="50" placeholder="Nombre y apellido">
+            <select class="input" id="quickPlayerGender"><option value="">Género</option><option value="M">Masculino</option><option value="F">Femenino</option></select>
+            <select class="input" id="quickPlayerCategory"><option value="8va">8va</option><option value="7ma">7ma</option><option value="6ta">6ta</option><option value="5ta">5ta</option><option value="4ta">4ta</option><option value="3ra">3ra</option><option value="2da">2da</option><option value="1ra">1ra</option></select>
+            <button class="btn btn-light" type="button" data-action="quick-add-player">＋ Guardar jugador</button>
+          </div>
+        </details>
+      </div>
+      <div class="modal-hint" id="newTournamentHint">Cada pareja jugará tres partidos contra rivales distintos en su zona. El formato elegido se aplicará a las zonas y eliminatorias.</div>
+    </div>
+    <div class="modal-actions"><button type="button" class="btn btn-light" data-action="close-new">Cancelar</button><button class="btn btn-primary" type="submit">Crear torneo y sortear zonas →</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast"></div>
+<script>
+function storageGet(key){
+  try{
+    if(window.canchaNative&&typeof window.canchaNative.get==='function')return window.canchaNative.get(key);
+    return localStorage.getItem(key);
+  }catch(error){console.error('No se pudo leer el almacenamiento de CANCHA:',error);return null;}
+}
+function storageSet(key,value){
+  try{
+    if(window.canchaNative&&typeof window.canchaNative.set==='function')return window.canchaNative.set(key,value);
+    localStorage.setItem(key,value);
+  }catch(error){console.error('No se pudo guardar el almacenamiento de CANCHA:',error);throw error;}
+}
+const STORAGE_KEY='cancha-padel-manager-v3';
+const LEGACY_STORAGE_KEY='cancha-padel-manager-v2';
+const CATEGORIES=['8va','7ma','6ta','5ta','4ta','3ra','2da','1ra'];
+let state=loadState();
+let activeView='overview';
+let toastTimer=null;
+let draftPairs=[];
+function blankState(){return {players:[],history:[],tournament:null}}
+function playerKey(name){return String(name||'').trim().toLocaleLowerCase('es');}
+function normalizeState(obj){
+  const clean={players:Array.isArray(obj.players)?obj.players:[],history:Array.isArray(obj.history)?obj.history:[],tournament:obj.tournament||null};
+  clean.players=clean.players.map(p=>({...p,id:p.id||uid(),name:String(p.name||'Jugador'),gender:p.gender||'',category:CATEGORIES.includes(p.category)?p.category:'8va',active:p.active!==false}));
+  clean.history=clean.history.map(t=>t);
+  if(clean.tournament){
+    clean.tournament.teams=(clean.tournament.teams||[]).map(team=>({...team,playerIds:team.playerIds||[],players:team.players||[],name:team.name||((team.players||[]).join(' & '))}));
+    clean.tournament.settings=clean.tournament.settings||{setsPerMatch:1,qualifiedPerZone:4};
+    clean.tournament.category=clean.tournament.category||'8va';
+    clean.tournament.categoryMode=clean.tournament.categoryMode||(String(clean.tournament.category).startsWith('Suma ')?'sum':'standard');
+    clean.tournament.settings.sumLimit=Number(clean.tournament.settings.sumLimit)||12;
+    clean.tournament.settings.sumRule=clean.tournament.settings.sumRule==='exact'?'exact':'max';
+    clean.tournament.settings.categoryEligibility=clean.tournament.settings.categoryEligibility==='any'?'any':'strict';
+    clean.tournament.modality=clean.tournament.modality||'Masculino';
+  }
+  return clean;
+}
+function migrateLegacyState(old){
+  const players=[];const seen=new Map();
+  const ensure=(name)=>{const key=playerKey(name);if(!key)return null;if(seen.has(key))return seen.get(key);const p={id:uid(),name:String(name).trim(),gender:'',category:'8va',active:true};players.push(p);seen.set(key,p.id);return p.id;};
+  (old.pairs||[]).forEach(pair=>(pair.players||[]).forEach(ensure));
+  let tournament=old.tournament||null;
+  if(tournament){
+    tournament.teams=(tournament.teams||[]).map(team=>{const names=team.players||[];const ids=names.map(ensure).filter(Boolean);return {...team,playerIds:ids,players:names,name:team.name||names.join(' & ')};});
+    tournament.category=tournament.category||'8va';tournament.modality=tournament.modality||'Masculino';
+    tournament.settings=tournament.settings||{setsPerMatch:1,qualifiedPerZone:4};
+  }
+  return {players,history:[],tournament};
+}
+function loadState(){
+  try{
+    const raw=storageGet(STORAGE_KEY);
+    if(raw){const parsed=JSON.parse(raw);if(parsed&&Array.isArray(parsed.players))return normalizeState(parsed);}
+    const legacyRaw=storageGet(LEGACY_STORAGE_KEY);
+    if(legacyRaw){const migrated=migrateLegacyState(JSON.parse(legacyRaw));storageSet(STORAGE_KEY,JSON.stringify(migrated));return migrated;}
+    return blankState();
+  }catch(e){return blankState();}
+}
+function save(){storageSet(STORAGE_KEY,JSON.stringify(state));}
+function uid(){return 'id-'+Math.random().toString(36).slice(2,10)+'-'+Date.now().toString(36)}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function initials(name){return String(name||'').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function allTeams(){return state.tournament?.teams||[]}
+function teamName(id){const t=allTeams().find(x=>x.id===id);return t?t.name:'Por definir'}
+function teamSub(id){const t=allTeams().find(x=>x.id===id);return t?(t.players||[]).join(' / '):''}
+function showToast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
+function go(view){activeView=view;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));const names={overview:'Resumen',players:'Jugadores',zones:'Zonas',playoffs:'Eliminatorias'};document.getElementById('crumbName').textContent=names[view];document.getElementById('sidebar').classList.remove('open');render()}
+
+// Para que todas las duplas jueguen tres veces contra rivales distintos,
+// las zonas se forman con 4, 6 u 8 parejas. Cada zona necesita tamaño par.
+function zonePlan(n){
+  if(n<4||n%2!==0)return null;
+  let remaining=n;const sizes=[];
+  while(remaining>8){sizes.push(8);remaining-=8;}
+  if(remaining===2){const last=sizes.pop();if(!last)return null;sizes.push(last-2,4);}
+  else if(remaining>=4)sizes.push(remaining);
+  return sizes.reduce((a,b)=>a+b,0)===n?sizes:null;
+}
+function createThreeRoundSchedule(teams,zoneId){
+  let rotation=shuffle(teams);const matches=[];
+  for(let round=1;round<=3;round++){
+    const fixtures=[];
+    for(let i=0;i<rotation.length/2;i++){
+      fixtures.push({id:uid(),stage:'zone',zoneId,round,teamA:rotation[i].id,teamB:rotation[rotation.length-1-i].id,sets:[],superTieBreak:null,winner:null,status:'pending'});
+    }
+    matches.push(...shuffle(fixtures));
+    rotation=[rotation[0],rotation[rotation.length-1],...rotation.slice(1,-1)];
+  }
+  return matches;
+}
+function buildZones(teams){
+  const sizes=zonePlan(teams.length);if(!sizes)return [];
+  const randomized=shuffle(teams);let offset=0;
+  return sizes.map((size,i)=>{
+    const id='zone-'+(i+1);const group=randomized.slice(offset,offset+size);offset+=size;
+    const zone={id,name:'Zona '+String.fromCharCode(65+i),teams:group,matches:[]};
+    group.forEach(t=>t.zoneId=id);
+    zone.matches=createThreeRoundSchedule(group,id);return zone;
+  });
+}
+function createTournament(name,setsPerMatch,category,modality,registrations,sumConfig={},categoryEligibility='strict'){
+  if(state.tournament)state.history.push(JSON.parse(JSON.stringify(state.tournament)));
+  const categoryMode=category==='Suma'?'sum':'standard';
+  const sumLimit=Math.max(2,Math.min(16,Number(sumConfig.limit)||12));
+  const sumRule=sumConfig.rule==='exact'?'exact':'max';
+  const categoryLabel=categoryMode==='sum'?`Suma ${sumLimit}`:category;
+  const teams=registrations.map(reg=>{
+    const players=reg.playerIds.map(id=>state.players.find(p=>p.id===id));
+    return {id:uid(),playerIds:[...reg.playerIds],players:players.map(p=>p.name),name:players.map(p=>p.name).join(' & '),zoneId:null};
+  });
+  const zones=buildZones(teams);
+  state.tournament={id:uid(),name:name.trim()||'Torneo de Pádel',category:categoryLabel,categoryMode,modality,createdAt:new Date().toISOString(),settings:{setsPerMatch:Number(setsPerMatch)===2?2:1,zoneMatchesPerPair:3,qualifiedPerZone:4,sumLimit,sumRule,categoryEligibility:categoryEligibility==='any'?'any':'strict'},teams,zones,bracket:null};
+  save();
+}
+function getZoneMatches(zone){return zone.matches||[]}
+function teamStats(teamId,zone){
+  const stats={played:0,wins:0,losses:0,setsFor:0,setsAgainst:0,gamesFor:0,gamesAgainst:0,points:0};
+  for(const m of getZoneMatches(zone)){
+    if(m.status!=='completed'||!m.winner)continue;
+    if(m.teamA!==teamId&&m.teamB!==teamId)continue;
+    stats.played++;if(m.winner===teamId){stats.wins++;stats.points+=3}else stats.losses++;
+    for(const s of (m.sets||[])){
+      const own=m.teamA===teamId?s.a:s.b,opp=m.teamA===teamId?s.b:s.a;
+      if(m.teamA===teamId){stats.gamesFor+=s.a;stats.gamesAgainst+=s.b}else{stats.gamesFor+=s.b;stats.gamesAgainst+=s.a}
+      if(own>opp)stats.setsFor++;else stats.setsAgainst++;
+    }
+    if(m.superTieBreak){const own=m.teamA===teamId?m.superTieBreak.a:m.superTieBreak.b,opp=m.teamA===teamId?m.superTieBreak.b:m.superTieBreak.a;if(m.teamA===teamId){stats.gamesFor+=m.superTieBreak.a;stats.gamesAgainst+=m.superTieBreak.b}else{stats.gamesFor+=m.superTieBreak.b;stats.gamesAgainst+=m.superTieBreak.a}if(own>opp)stats.setsFor++;else stats.setsAgainst++;}
+  }
+  stats.setDiff=stats.setsFor-stats.setsAgainst;stats.gameDiff=stats.gamesFor-stats.gamesAgainst;return stats;
+}
+function standings(zone){return zone.teams.map(t=>({team:t,stats:teamStats(t.id,zone)})).sort((a,b)=>b.stats.points-a.stats.points||b.stats.setDiff-a.stats.setDiff||b.stats.gameDiff-a.stats.gameDiff||b.stats.wins-a.stats.wins||a.team.name.localeCompare(b.team.name,'es'))}
+function allZoneMatches(){return state.tournament?state.tournament.zones.flatMap(z=>z.matches):[]}
+function zoneMatchesDone(){const m=allZoneMatches();return m.filter(x=>x.status==='completed').length}
+function zonesComplete(){const m=allZoneMatches();return m.length>0&&m.every(x=>x.status==='completed')}
+function qualifierSetting(){return state.tournament?.settings?.qualifiedPerZone??2}
+function bracketHasPlayedMatch(){return !!state.tournament?.bracket?.rounds?.flatMap(r=>r.matches||[]).some(m=>m.status==='completed')}
+function qualifierLimitForZone(zone){const setting=qualifierSetting();return setting==='all'?zone.teams.length:Math.min(Math.max(1,Number(setting)||2),zone.teams.length)}
+function qualifierTotal(){return state.tournament?state.tournament.zones.reduce((sum,z)=>sum+qualifierLimitForZone(z),0):0}
+function bracketStartLabel(count){if(count<2)return 'sin cuadro eliminatorio';let size=2;while(size<count)size*=2;return roundLabel(size/2)}
+function qualifiedTeams(){if(!state.tournament)return[];const out=[];state.tournament.zones.forEach(z=>{const s=standings(z);s.slice(0,qualifierLimitForZone(z)).forEach((x,i)=>out.push({...x,zoneId:z.id,zoneName:z.name,place:i+1}))});return out}
+function seedOrder(n){if(n===2)return[1,2];const prev=seedOrder(n/2);return prev.flatMap(x=>[x,n+1-x])}
+function roundLabel(matchCount){return ({1:'Final',2:'Semifinales',4:'Cuartos de final',8:'Octavos de final',16:'Dieciseisavos de final',32:'Treintaidosavos de final'})[matchCount]||'Primera ronda'}
+function createBracket(){
+  const qualified=shuffle(qualifiedTeams());if(qualified.length<2)return;
+  let size=2;while(size<qualified.length)size*=2;
+  // El orden de las parejas se sortea: no se utiliza ranking ni cabezas de serie.
+  const slots=seedOrder(size).map(seed=>qualified[seed-1]?.team.id||null);const first=[];
+  for(let i=0;i<slots.length;i+=2)first.push({id:uid(),stage:'playoff',teamA:slots[i],teamB:slots[i+1],sets:[],superTieBreak:null,winner:null,status:'pending',sourceA:null,sourceB:null});
+  const rounds=[{name:roundLabel(first.length),matches:first}];let previous=first;
+  while(previous.length>1){const next=[];for(let i=0;i<previous.length;i+=2)next.push({id:uid(),stage:'playoff',teamA:null,teamB:null,sets:[],superTieBreak:null,winner:null,status:'waiting',sourceA:previous[i].id,sourceB:previous[i+1].id});rounds.push({name:roundLabel(next.length),matches:next});previous=next;}
+  state.tournament.bracket={rounds,qualifiedCount:qualified.length,createdAt:new Date().toISOString()};refreshBracket();save();
+}
+function refreshBracket(){
+  const rounds=state.tournament?.bracket?.rounds;if(!rounds)return;const first=rounds[0].matches;
+  first.forEach(m=>{if(m.teamA&&!m.teamB){m.winner=m.teamA;m.status='bye';m.sets=[];m.superTieBreak=null}else if(m.teamB&&!m.teamA){m.winner=m.teamB;m.status='bye';m.sets=[];m.superTieBreak=null}else if(m.teamA&&m.teamB){if(m.status==='bye')m.status='pending'}else{m.winner=null;m.status='waiting'}});
+  for(let r=1;r<rounds.length;r++){
+    const prev=rounds[r-1].matches;
+    rounds[r].matches.forEach(m=>{
+      const a=prev.find(x=>x.id===m.sourceA),b=prev.find(x=>x.id===m.sourceB);
+      const readyA=a&&(a.status==='completed'||a.status==='bye'),readyB=b&&(b.status==='completed'||b.status==='bye');
+      const nextA=readyA?a.winner:null,nextB=readyB?b.winner:null;const changed=m.teamA!==nextA||m.teamB!==nextB;
+      if(changed){m.teamA=nextA;m.teamB=nextB;m.sets=[];m.superTieBreak=null;m.winner=null;m.status='waiting';}
+      if(readyA&&readyB){if(m.teamA&&!m.teamB){m.winner=m.teamA;m.status='bye'}else if(m.teamB&&!m.teamA){m.winner=m.teamB;m.status='bye'}else if(m.teamA&&m.teamB){if(m.status!=='completed')m.status='pending'}else{m.winner=null;m.status='waiting'}}else{m.winner=null;m.status='waiting'}
+    });
+  }
+}
+function findMatch(id){if(!state.tournament)return null;for(const z of state.tournament.zones){const m=z.matches.find(x=>x.id===id);if(m)return m}for(const r of state.tournament.bracket?.rounds||[]){const m=r.matches.find(x=>x.id===id);if(m)return m}return null}
+function formatScore(m){const s=(m.sets||[]).map(x=>`${x.a}-${x.b}`).join(' · ');return s+(m.superTieBreak?` · STB ${m.superTieBreak.a}-${m.superTieBreak.b}`:'')}
+function render(){renderOverview();renderPlayers();renderZones();renderPlayoffs();}
+function renderOverview(){
+  const t=state.tournament;const playerCount=state.players.length;const pairCount=t?t.teams.length:0;const matches=t?allZoneMatches().length:0;const done=t?zoneMatchesDone():0;const knockout=t?.bracket?.rounds.flatMap(r=>r.matches)||[];const knockoutDone=knockout.filter(m=>m.status==='completed'||m.status==='bye').length;
+  document.getElementById('welcomeBanner').innerHTML=t?`<div class="welcome-tag">TORNEO ACTIVO</div><h2>${esc(t.name)}</h2><p>${esc(t.category||'')} · ${esc(t.modality||'')} · ${t.teams.length} parejas distribuidas en ${t.zones.length} ${t.zones.length===1?'zona':'zonas'}. Las parejas pertenecen únicamente a este evento; el padrón y las estadísticas son individuales.</p><div class="welcome-actions"><button class="btn btn-accent" data-view="${t.bracket?'playoffs':'zones'}">${t.bracket?'Ver eliminatorias':'Ir a las zonas'} →</button><button class="btn btn-light" data-view="players">Ver jugadores</button></div>`:`<div class="welcome-tag">BIENVENIDO A CANCHA</div><h2>Tu próximo torneo empieza acá.</h2><p>Primero cargá el padrón individual. Al tocar “Nuevo torneo” elegís categoría y modalidad, y armás las parejas que participan en ese evento. No se reutilizan automáticamente.</p><div class="welcome-actions"><button class="btn btn-accent" data-action="new-tournament">＋ Nuevo torneo</button><button class="btn btn-light" data-view="players">Gestionar jugadores</button></div>`;
+  const stats=[['Jugadores en padrón',playerCount,'Registros individuales','♧'],['Parejas del torneo',pairCount,'Duplas de este evento','♧'],['Partidos de zona',matches,`${done} jugados`,'▤'],['Eliminatorias',knockout.length,`${knockoutDone} resueltos`,'⌘']];
+  document.getElementById('statsGrid').innerHTML=stats.map(s=>`<div class="stat-card"><div class="stat-top"><span>${s[0]}</span><span class="stat-icon">${s[3]}</span></div><div class="stat-number">${s[1]}</div><div class="stat-sub">${s[2]}</div></div>`).join('');
+  const label=document.getElementById('tournamentStatus');label.textContent=!t?'SIN INICIAR':t.bracket?'FASE FINAL':done===matches&&matches>0?'ZONAS COMPLETAS':'EN CURSO';
+  let progress=0,desc=`${playerCount} jugadores en el padrón. Creá un torneo para empezar.`;if(t){progress=matches?Math.round(done/matches*100):100;desc=t.bracket?'El cuadro final avanza automáticamente con cada ganador.':`${done} de ${matches} partidos de zona disputados.`}
+  document.getElementById('overviewProgress').innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div style="font-size:12px;font-weight:750">${t?'Fase de zonas':'Padrón de jugadores'}</div><div style="font-size:11px;color:#8d99aa">${t?progress+'%':playerCount+' jugadores'}</div></div><div class="progress-track"><div class="progress-fill" style="width:${t?progress:Math.min(100,playerCount/16*100)}%"></div></div><div class="progress-caption"><span>${esc(desc)}</span><span>${t?`${t.zones.length} zonas`:''}</span></div>${t&&zonesComplete()&&!t.bracket?`<div style="margin-top:16px"><button class="btn btn-accent" data-action="generate-bracket">Sortear eliminatorias →</button></div>`:''}${t&&t.bracket?`<div style="margin-top:16px"><button class="btn btn-primary" data-view="playoffs">Ver cuadro final →</button></div>`:''}`;
+}
+function allTournamentsForStats(){return [...(state.history||[]),...(state.tournament?[state.tournament]:[])];}
+function getPlayerStats(playerId){
+  const result={points:0,played:0,wins:0,losses:0,titles:0,runnerUp:0};
+  for(const tournament of allTournamentsForStats()){
+    const teams=tournament.teams||[];
+    const allMatches=[...(tournament.zones||[]).flatMap(z=>z.matches||[]),...((tournament.bracket?.rounds||[]).flatMap(r=>r.matches||[]))];
+    for(const match of allMatches){
+      if(match.status!=='completed'||!match.winner)continue;
+      const teamA=teams.find(x=>x.id===match.teamA),teamB=teams.find(x=>x.id===match.teamB);
+      const idsA=teamA?.playerIds||[],idsB=teamB?.playerIds||[];
+      const isA=match.winner===match.teamA;const winnerIds=isA?idsA:idsB;const loserIds=isA?idsB:idsA;
+      if(winnerIds.includes(playerId)){result.played++;result.wins++;result.points+=3;}
+      else if(loserIds.includes(playerId)){result.played++;result.losses++;}
+    }
+    const finalMatch=tournament.bracket?.rounds?.at(-1)?.matches?.[0];
+    if(finalMatch?.status==='completed'&&finalMatch.winner){
+      const champion=teams.find(x=>x.id===finalMatch.winner);const runnerId=finalMatch.winner===finalMatch.teamA?finalMatch.teamB:finalMatch.teamA;const runner=teams.find(x=>x.id===runnerId);
+      if((champion?.playerIds||[]).includes(playerId))result.titles++;
+      if((runner?.playerIds||[]).includes(playerId))result.runnerUp++;
+    }
+  }
+  return result;
+}
+function playerHasTournamentRecord(playerId){
+  return allTournamentsForStats().some(tournament=>(tournament.teams||[]).some(team=>(team.playerIds||[]).includes(playerId)));
+}
+function renderPlayers(){
+  const players=state.players||[];
+  const activeCount=players.filter(p=>p.active!==false).length;
+  const inactiveCount=players.length-activeCount;
+  document.getElementById('playerCountPill').textContent=`${activeCount} ACTIVOS · ${inactiveCount} BAJA`;
+  document.getElementById('playersSubtitle').textContent=players.length?`${players.length} jugadores registrados · ${activeCount} activos · ${inactiveCount} dados de baja · historial acumulado de todos los torneos`:'Todavía no hay jugadores registrados.';
+  const search=(document.getElementById('playerSearch')?.value||'').trim().toLocaleLowerCase('es');
+  const visible=players.filter(p=>p.name.toLocaleLowerCase('es').includes(search)).sort((a,b)=>{
+    if((a.active!==false)!==(b.active!==false))return a.active===false?1:-1;
+    const sa=getPlayerStats(a.id),sb=getPlayerStats(b.id);
+    return sb.points-sa.points||sb.wins-sa.wins||a.name.localeCompare(b.name,'es');
+  });
+  document.getElementById('playersList').innerHTML=visible.length?`<div class="table-wrap"><table class="roster-table"><thead><tr><th>Jugador</th><th>Categoría</th><th>Género</th><th>Puntos</th><th>Ganados</th><th>Perdidos</th><th>Campeón</th><th>Subcampeón</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>${visible.map(p=>{
+    const st=getPlayerStats(p.id);const active=p.active!==false;const hasRecord=playerHasTournamentRecord(p.id);
+    const action=active
+      ? (hasRecord?`<button class="btn btn-danger" data-action="deactivate-player" data-id="${p.id}" title="Oculta al jugador de futuras inscripciones y conserva su historial">Dar de baja</button>`:`<button class="btn btn-danger" data-action="delete-player" data-id="${p.id}" title="Eliminar definitivamente: no tiene torneos asociados">Eliminar</button>`)
+      : `<button class="btn btn-light" data-action="reactivate-player" data-id="${p.id}">Reactivar</button>${hasRecord?'':`<button class="btn btn-danger" data-action="delete-player" data-id="${p.id}">Eliminar</button>`}`;
+    return `<tr><td>${esc(p.name)}</td><td><select class="input category-select" data-player-category="${p.id}" aria-label="Categoría de ${esc(p.name)}">${CATEGORIES.map(c=>`<option value="${c}" ${p.category===c?'selected':''}>${c}</option>`).join('')}</select></td><td><select class="input gender-select" data-player-gender="${p.id}" aria-label="Género de ${esc(p.name)}"><option value="M" ${p.gender==='M'?'selected':''}>Masculino</option><option value="F" ${p.gender==='F'?'selected':''}>Femenino</option><option value="" ${!p.gender?'selected':''}>Sin definir</option></select></td><td class="stat-number-cell">${st.points}</td><td class="stat-number-cell">${st.wins}</td><td>${st.losses}</td><td>${st.titles}</td><td>${st.runnerUp}</td><td><span class="player-status ${active?'active':'inactive'}">${active?'ACTIVO':'BAJA'}</span></td><td><div class="player-actions">${action}</div></td></tr>`;
+  }).join('')}</tbody></table></div>`:`<div class="empty-card"><div class="empty-icon">♧</div><h3>${players.length?'No hay coincidencias':'Todavía no hay jugadores'}</h3><p>${players.length?'Probá con otro nombre.':'Agregá a cada jugador una sola vez. Después vas a poder armar parejas distintas para cada torneo.'}</p></div>`;
+}
+function addPlayerRecord(name,gender,category){
+  const clean=String(name||'').trim();if(!clean)return {ok:false,message:'Ingresá el nombre del jugador.'};
+  if(state.players.some(p=>playerKey(p.name)===playerKey(clean)))return {ok:false,message:'Ese jugador ya está en el padrón.'};
+  if(!['M','F'].includes(gender))return {ok:false,message:'Seleccioná si el jugador es masculino o femenino.'};
+  const cat=CATEGORIES.includes(category)?category:'8va';const player={id:uid(),name:clean,gender,category:cat,active:true};state.players.push(player);save();return {ok:true,player};
+}
+function categoryNumber(category){const n=Number.parseInt(String(category||'').match(/\d+/)?.[0]||'',10);return Number.isFinite(n)&&n>=1&&n<=8?n:null;}
+function selectedTournamentCategory(){return document.getElementById('tournamentCategory')?.value||'8va';}
+function selectedSumConfig(){return {limit:Math.max(2,Math.min(16,Number(document.getElementById('sumLimit')?.value)||12)),rule:document.getElementById('sumRule')?.value==='exact'?'exact':'max'};}
+function updateCategoryModeUI(){
+  const isSum=selectedTournamentCategory()==='Suma';
+  document.getElementById('sumConfig').hidden=!isSum;
+  document.getElementById('categoryRuleNote').textContent=isSum?'La categoría individual de cada jugador se usa para calcular la suma de la pareja.':'En una categoría estándar, un jugador puede anotarse en su categoría o en una superior, pero no en una categoría inferior a su nivel.';
+  refreshDraftSelectors();
+}
+function refreshDraftSelectors(){
+  const category=selectedTournamentCategory();
+  const strict=document.getElementById('categoryEligibility')?.value!=='any';
+  const ids=['draftPlayerA','draftPlayerB'];
+  ids.forEach(id=>{
+    const select=document.getElementById(id);const previous=select.value;
+    select.innerHTML='<option value="">Seleccionar jugador</option>'+state.players.filter(p=>p.active!==false).slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(p=>{
+      const pNum=categoryNumber(p.category),tNum=categoryNumber(category);
+      const allowed=category==='Suma'||!strict||pNum===null||tNum===null||pNum>=tNum;
+      const label=`${p.name} · ${p.gender==='F'?'Femenino':p.gender==='M'?'Masculino':'Sin género'} · ${p.category}${allowed?'':' · categoría no habilitada'}`;
+      return `<option value="${p.id}" ${allowed?'':'disabled'}>${esc(label)}</option>`;
+    }).join('');
+    if(state.players.some(p=>p.id===previous)&&!select.querySelector(`option[value="${previous}"]`)?.disabled)select.value=previous;
+  });
+}
+function pairEligibilityMessage(a,b,modality,category=selectedTournamentCategory(),sumConfig=selectedSumConfig(),categoryEligibility=document.getElementById('categoryEligibility')?.value||'strict'){
+  if(!a||!b)return 'Seleccioná dos jugadores del padrón.';
+  if(a.id===b.id)return 'Una persona no puede ocupar los dos lugares de la pareja.';
+  if(!a.gender||!b.gender)return 'Completá el género de ambos jugadores en el padrón antes de inscribirlos.';
+  if(modality==='Femenino'&&(a.gender!=='F'||b.gender!=='F'))return 'En los torneos femeninos solo pueden participar parejas integradas por dos mujeres.';
+  if(modality==='Mixto'&&!(a.gender!==b.gender))return 'En los torneos mixtos la pareja debe estar integrada por una mujer y un hombre.';
+  if(category==='Suma'){
+    const na=categoryNumber(a.category),nb=categoryNumber(b.category);
+    if(na===null||nb===null)return 'Los dos jugadores deben tener una categoría válida en el padrón.';
+    const total=na+nb,limit=Math.max(2,Math.min(16,Number(sumConfig.limit)||12));
+    if(sumConfig.rule==='exact'&&total!==limit)return `La pareja suma ${total}; para este torneo debe sumar exactamente ${limit}.`;
+    if(sumConfig.rule!=='exact'&&total>limit)return `La pareja suma ${total} (${a.category} + ${b.category}) y supera el tope ${limit}.`;
+  }else if(categoryEligibility!=='any'){
+    const tournamentValue=categoryNumber(category),aValue=categoryNumber(a.category),bValue=categoryNumber(b.category);
+    if(tournamentValue&&aValue&&aValue<tournamentValue)return `${a.name} es ${a.category} y no puede jugar un torneo de ${category}: su categoría es superior. Elegí una categoría de torneo acorde o cambiá la regla.`;
+    if(tournamentValue&&bValue&&bValue<tournamentValue)return `${b.name} es ${b.category} y no puede jugar un torneo de ${category}: su categoría es superior. Elegí una categoría de torneo acorde o cambiá la regla.`;
+  }
+  return '';
+}
+function updateDraftSummary(){
+  const count=draftPairs.length;document.getElementById('draftPairCount').textContent=`${count} PAREJA${count===1?'':'S'}`;
+  const category=selectedTournamentCategory(),sumConfig=selectedSumConfig(),categoryLabel=category==='Suma'?`Suma ${sumConfig.limit}`:category,modality=document.getElementById('tournamentModality').value;
+  const rule=document.getElementById('categoryEligibility').value;
+  const plan=zonePlan(count);const hint=document.getElementById('newTournamentHint');
+  const invalid=draftPairs.filter(reg=>{const a=state.players.find(p=>p.id===reg.playerIds[0]),b=state.players.find(p=>p.id===reg.playerIds[1]);return !!pairEligibilityMessage(a,b,modality,category,sumConfig,rule)}).length;
+  if(!count)hint.textContent='Cada pareja jugará tres partidos contra rivales distintos en su zona. El formato elegido se aplicará a las zonas y eliminatorias.';
+  else if(!plan)hint.textContent=count<4?`Hay ${count} parejas. Necesitás al menos 4 y una cantidad par para generar las zonas.`:`Hay ${count} parejas. Sumá o quitá una dupla: la cantidad debe ser par para que todas jueguen tres partidos.`;
+  else hint.textContent=`${count} parejas · zonas de ${plan.join(', ')} · ${categoryLabel} · ${modality}. Cada pareja disputará tres partidos de zona.${invalid?` Atención: ${invalid} pareja(s) no cumplen las reglas de inscripción.`:''}`;
+  document.getElementById('draftPairsList').innerHTML=count?`<div class="draft-pair-list">${draftPairs.map((reg,i)=>{const a=state.players.find(p=>p.id===reg.playerIds[0]),b=state.players.find(p=>p.id===reg.playerIds[1]);const error=pairEligibilityMessage(a,b,modality,category,sumConfig,rule);const na=categoryNumber(a?.category),nb=categoryNumber(b?.category);const detail=category==='Suma'?`${esc(a?.category||'')} (${na??'?'}) + ${esc(b?.category||'')} (${nb??'?'}) = ${(na??0)+(nb??0)} / ${sumConfig.rule==='exact'?'exacta':'tope'} ${sumConfig.limit}`:`${esc(a?.category||'')} / ${esc(b?.category||'')}`;return `<div class="draft-pair-row ${error?'invalid':''}"><div><div class="draft-pair-name">${String(i+1).padStart(2,'0')} · ${esc(a?.name||'Jugador')} + ${esc(b?.name||'Jugador')}</div><div class="draft-pair-meta">${detail}</div>${error?`<div class="draft-pair-error">${esc(error)}</div>`:''}</div><button type="button" class="remove-btn" title="Quitar pareja" data-action="remove-draft-pair" data-id="${reg.id}">×</button></div>`}).join('')}</div>`:'<div class="draft-empty">Todavía no agregaste parejas a este torneo.</div>';
+  document.getElementById('draftPairFeedback').textContent=state.players.length?`Padrón disponible: ${state.players.length} jugadores. Cada jugador puede anotarse una sola vez en este torneo.${category==='Suma'?` Categorías: 8va = 8, 7ma = 7… 1ra = 1. La suma se valida al añadir la pareja.`:''}`:'Todavía no hay jugadores en el padrón. Usá “Agregar jugador al padrón” abajo para comenzar.';
+}
+function openNewTournament(){draftPairs=[];document.getElementById('tournamentName').value='Torneo de Pádel';document.getElementById('tournamentCategory').value='8va';document.getElementById('tournamentModality').value='Masculino';document.getElementById('setsPerMatch').value='1';document.getElementById('sumLimit').value='12';document.getElementById('sumRule').value='max';document.getElementById('categoryEligibility').value='strict';document.getElementById('quickPlayerName').value='';document.getElementById('quickPlayerGender').value='';document.getElementById('quickPlayerCategory').value='8va';document.querySelector('.quick-add-player').open=false;updateCategoryModeUI();updateDraftSummary();document.getElementById('newDialog').showModal();}
+function renderZones(){
+  const t=state.tournament;document.getElementById('zonesPill').textContent=t?`${t.zones.length} ZONAS`:'SIN SORTEO';
+  if(!t){document.getElementById('zonesContent').innerHTML=`<div class="empty-card"><div class="empty-icon">▤</div><h3>Todavía no hay zonas</h3><p>Primero inscribí al menos cuatro parejas y creá el torneo. CANCHA sorteará los grupos y los tres cruces de cada pareja.</p><button class="btn btn-primary" data-view="players">Ir a parejas →</button></div>`;return}
+  const setting=qualifierSetting();const totalQualifiers=qualifierTotal();const qualifierText=setting==='all'?'todas las parejas':`${setting} primeras ${setting===1?'pareja':'parejas'}`;
+  const option2=setting===2?'selected':'';const option4=Number(setting)===4?'selected':'';const optionAll=setting==='all'?'selected':'';
+  const canEditQualifiers=!bracketHasPlayedMatch();
+  const qualificationPanel=`<div class="qualification-panel"><div class="qualification-copy"><div class="panel-title">Clasificación a eliminatorias</div><div class="panel-sub">Elegí cuántas parejas pasan desde cada zona. Podés cambiarlo hasta cargar el primer resultado eliminatorio.</div><div class="qualification-preview">Pasarán <strong>${totalQualifiers} parejas</strong> en total · el cuadro empieza en <strong>${esc(bracketStartLabel(totalQualifiers))}</strong>.</div></div><div class="qualification-control"><label for="qualifierSelect" class="field-label">CLASIFICAN POR ZONA</label><select class="input" id="qualifierSelect" ${canEditQualifiers?'':'disabled'}><option value="2" ${option2}>Las 2 primeras</option><option value="4" ${option4}>Las 4 primeras</option><option value="all" ${optionAll}>Todas las parejas</option></select></div></div>`;
+  const formatNote=`Torneo ${t.category||''} · ${t.modality||''}. Formato: ${t.settings.setsPerMatch===1?'1 set directo':'2 sets; si quedan 1–1, super tie-break definitorio'}. Cada pareja juega exactamente 3 partidos contra 3 rivales distintos. Se otorgan 3 puntos por victoria. Clasifican ${qualifierText} de cada zona. Desempates: diferencia de sets y luego de games.`;
+  const currentFormatNote=`${t.teams.length===8&&t.zones.length===1?'Con las 8 parejas de este torneo: si pasan 2, la llave empieza en la final; si pasan 4, empieza en semifinales; si pasan todas, se juegan cuartos, semifinales y final. ':''}${t.teams.length===16&&t.zones.length===2?'Con 16 parejas en dos zonas de 8, clasificando las 4 primeras de cada zona se arma un cuadro de cuartos de final. ':''}`;
+  document.getElementById('zonesContent').innerHTML=`<div class="notice">${formatNote}</div>${qualificationPanel}<div class="notice" style="margin-top:-5px">${currentFormatNote}El cuadro se sortea al azar entre las parejas clasificadas.</div><div class="zone-grid">${t.zones.map(z=>{
+    const rows=standings(z);const done=z.matches.filter(m=>m.status==='completed').length;const qualifiedCount=qualifierLimitForZone(z);
+    return `<div class="zone-card"><div class="zone-head"><div><div class="zone-name">${esc(z.name)}</div><div class="zone-count">${z.teams.length} parejas · ${done}/${z.matches.length} partidos jugados</div></div><span class="pill">${done===z.matches.length?'COMPLETA':'EN JUEGO'}</span></div><div class="table-wrap"><table class="standings"><thead><tr><th>Pareja</th><th>Pts</th><th>PJ</th><th>PG</th><th>Dif. sets</th><th>Dif. games</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<qualifiedCount?'qual-row':''}"><td class="team-cell"><span class="rank ${i<qualifiedCount?'qual':''}">${i+1}</span>${esc(r.team.name)}<div class="team-members">${esc(r.team.players.join(' + '))}</div></td><td style="font-weight:850;color:#24334a">${r.stats.points}</td><td>${r.stats.played}</td><td>${r.stats.wins}</td><td>${r.stats.setDiff>0?'+':''}${r.stats.setDiff}</td><td>${r.stats.gameDiff>0?'+':''}${r.stats.gameDiff}</td></tr>`).join('')}</tbody></table></div><div class="zone-match-list"><div class="zone-match-title">Partidos de la zona</div>${[1,2,3].map(r=>`<div class="round-label" style="font-size:9px;font-weight:850;color:#93a0b1;text-transform:uppercase;letter-spacing:.8px;margin:10px 0 3px">Fecha ${r}</div>${z.matches.filter(m=>m.round===r).map(m=>matchRow(m)).join('')}`).join('')}</div></div>`
+  }).join('')}</div>${zonesComplete()&&!t.bracket?`<div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn btn-accent" data-action="generate-bracket">Zonas completas · Sortear eliminatorias →</button></div>`:t.bracket?`<div class="notice success" style="margin-top:17px;margin-bottom:0">Las zonas ya están cerradas y el sorteo eliminatorio está generado. Podés continuar con los cruces en la pestaña Eliminatorias.</div>`:''}`;
+}
+function scoreEditor(m){
+  if(!m.teamA||!m.teamB||m.status==='bye'||m.status==='waiting')return '';
+  const setsPerMatch=state.tournament.settings?.setsPerMatch||1;const rows=[];
+  for(let i=0;i<setsPerMatch;i++){const s=m.sets?.[i];rows.push({key:String(i),label:`SET ${i+1}`,a:s?.a??'',b:s?.b??''});}
+  if(setsPerMatch===2){const tb=m.superTieBreak;rows.push({key:'tb',label:'STB*',a:tb?.a??'',b:tb?.b??''});}
+  return `<div class="inline-result"><div class="inline-score-grid">${rows.map(r=>`<div class="inline-score-line"><span class="inline-score-label">${r.label}</span><input class="score-box" type="number" inputmode="numeric" min="0" max="${r.key==='tb'?30:20}" aria-label="${esc(r.label)} de ${esc(teamName(m.teamA))}" title="${esc(teamName(m.teamA))}" placeholder="–" data-score-match="${m.id}" data-score-set="${r.key}" data-score-side="a" value="${r.a}"><span class="score-dash">–</span><input class="score-box" type="number" inputmode="numeric" min="0" max="${r.key==='tb'?30:20}" aria-label="${esc(r.label)} de ${esc(teamName(m.teamB))}" title="${esc(teamName(m.teamB))}" placeholder="–" data-score-match="${m.id}" data-score-set="${r.key}" data-score-side="b" value="${r.b}"></div>`).join('')}</div><div style="display:grid;gap:4px;justify-items:end"><button class="btn ${m.status==='completed'?'btn-light':'btn-primary'} btn-small" data-action="save-score" data-id="${m.id}">${m.status==='completed'?'Actualizar':'Guardar'}</button>${setsPerMatch===2?'<span style="font-size:8px;color:#9aa5b4">* si quedan 1–1</span>':''}</div></div>`;
+}
+function matchRow(m){
+  const a=teamName(m.teamA),b=teamName(m.teamB),win=m.winner;
+  return `<div class="match-row"><div class="match-teams"><div class="match-meta">${m.round?`FECHA ${m.round} · `:''}${m.status==='completed'?'FINALIZADO':'PARTIDO'}</div><div class="match-team ${win===m.teamA?'winner':''}">${esc(a)}</div><div class="match-team ${win===m.teamB?'winner':''}">${esc(b)}</div>${m.status==='completed'?`<div class="match-score" style="text-align:left;margin-top:4px">${esc(formatScore(m))}</div>`:''}</div>${scoreEditor(m)}</div>`;
+}
+function renderPlayoffs(){
+  const t=state.tournament;const pill=document.getElementById('playoffsPill');
+  if(!t){pill.textContent='PENDIENTE';document.getElementById('playoffsContent').innerHTML=`<div class="empty-card"><div class="empty-icon">⌘</div><h3>El cuadro final todavía no está listo</h3><p>Completá los partidos de zona y CANCHA sorteará los cruces entre las parejas clasificadas para octavos, cuartos, semifinales o final.</p></div>`;return}
+  if(!t.bracket){pill.textContent=zonesComplete()?'LISTO PARA SORTEAR':'ESPERANDO ZONAS';document.getElementById('playoffsContent').innerHTML=`<div class="empty-card"><div class="empty-icon">⌘</div><h3>${zonesComplete()?'¡Las zonas están completas!':'Primero hay que terminar las zonas'}</h3><p>${zonesComplete()?'Ya están definidos los clasificados. Sorteá los cruces de forma aleatoria para comenzar la fase eliminatoria.':`Faltan ${allZoneMatches().length-zoneMatchesDone()} partidos de zona. Cuando todos tengan resultado, se habilitará el sorteo eliminatorio.`}</p>${zonesComplete()?`<button class="btn btn-accent" data-action="generate-bracket">Sortear cruces eliminatorios →</button>`:`<button class="btn btn-primary" data-view="zones">Ir a las zonas →</button>`}</div>`;return}
+  const rounds=t.bracket.rounds;const final=rounds[rounds.length-1].matches[0];const champ=final?.status==='completed'?final.winner:null;
+  pill.textContent=champ?'TORNEO FINALIZADO':'EN JUEGO';
+  document.getElementById('playoffsContent').innerHTML=`${champ?`<div class="champion"><div class="trophy">🏆</div><div><strong>¡Campeones: ${esc(teamName(champ))}!</strong><span>${esc(teamSub(champ))}</span></div></div>`:''}<div class="notice">Clasificaron ${t.bracket.qualifiedCount} parejas. La llave comienza en ${esc(rounds[0].name.toLowerCase())}. Los enfrentamientos de la primera ronda se sortearon al azar, sin ranking ni cabezas de serie. ${rounds[0].matches.some(m=>m.status==='bye')?'Por la cantidad de clasificados, algunas parejas avanzan directamente a la siguiente ronda.':''} Los ganadores avanzan automáticamente.</div><div class="panel"><div class="panel-head"><div><div class="panel-title">Cuadro eliminatorio</div><div class="panel-sub">Cargá los resultados en los casilleros de cada partido, sin abrir ventanas adicionales.</div></div><span class="pill">${rounds.length} ${rounds.length===1?'RONDA':'RONDA(S)'}</span></div><div class="playoff-wrap"><div class="bracket">${rounds.map((r,ri)=>`<div class="bracket-round"><div class="round-heading">${esc(r.name)}</div>${r.matches.map((m,mi)=>`<div class="bracket-match"><div class="bracket-meta"><span>PARTIDO ${mi+1}</span><span>${m.status==='completed'?'FINALIZADO':m.status==='bye'?'PASE DIRECTO':m.status==='waiting'?'POR DEFINIR':'PENDIENTE'}</span></div><div class="bracket-side ${m.winner===m.teamA?'win':!m.teamA?'empty':''}"><span>${esc(m.teamA?teamName(m.teamA):'Por definir')}</span><span class="bracket-score">${m.winner===m.teamA&&m.status==='bye'?'BYE':''}</span></div><div class="bracket-side ${m.winner===m.teamB?'win':!m.teamB?'empty':''}"><span>${esc(m.teamB?teamName(m.teamB):'Por definir')}</span><span class="bracket-score">${m.winner===m.teamB&&m.status==='bye'?'BYE':''}</span></div>${m.status==='completed'?`<div class="match-score" style="margin-top:7px">${esc(formatScore(m))}</div>`:''}<div class="bracket-score-editor">${scoreEditor(m)}</div>${m.status==='bye'?`<div class="bracket-footer"><span class="status bye">Pasa directo</span></div>`:m.status==='waiting'?`<div class="bracket-footer"><span class="status">Esperando</span></div>`:''}</div>`).join('')}</div>`).join('')}</div></div></div>`;
+}
+function validSet(a,b){if(a===b)return false;const hi=Math.max(a,b),lo=Math.min(a,b),d=hi-lo;return (hi===6&&lo<=4)||(hi===7&&(lo===5||lo===6));}
+function validSuperTieBreak(a,b){return a!==b&&Math.max(a,b)>=10&&Math.abs(a-b)>=2;}
+function scoreInputValue(id,key,side){return document.querySelector(`[data-score-match="${id}"][data-score-set="${key}"][data-score-side="${side}"]`)?.value??'';}
+function saveScoreFromInputs(id){
+  const m=findMatch(id);if(!m||!m.teamA||!m.teamB)return;
+  const count=state.tournament.settings?.setsPerMatch||1;const vals=[];
+  for(let i=0;i<count;i++){
+    const a=scoreInputValue(id,String(i),'a'),b=scoreInputValue(id,String(i),'b');
+    if(a===''||b===''){showToast(`Completá los dos números del set ${i+1}.`);return;}
+    const na=Number(a),nb=Number(b);if(!Number.isInteger(na)||!Number.isInteger(nb)||na<0||nb>20||!validSet(na,nb)){showToast(`El set ${i+1} no es válido. Usá un resultado como 6–4 o 7–6.`);return;}vals.push({a:na,b:nb});
+  }
+  let winsA=0,winsB=0;vals.forEach(s=>{if(s.a>s.b)winsA++;else winsB++;});let superTieBreak=null;
+  if(count===2&&winsA===winsB){const a=scoreInputValue(id,'tb','a'),b=scoreInputValue(id,'tb','b');if(a===''||b===''){showToast('Los sets quedaron 1–1. Completá el super tie-break para definir el ganador.');return;}const na=Number(a),nb=Number(b);if(!Number.isInteger(na)||!Number.isInteger(nb)||na<0||nb>30||!validSuperTieBreak(na,nb)){showToast('El super tie-break debe llegar al menos a 10 puntos y ganarse por 2 (por ejemplo, 10–8).');return;}superTieBreak={a:na,b:nb};if(na>nb)winsA++;else winsB++;}
+  else if(count===2){const a=scoreInputValue(id,'tb','a'),b=scoreInputValue(id,'tb','b');if(a!==''||b!==''){showToast('El super tie-break solo se carga si cada pareja ganó un set.');return;}}
+  m.sets=vals;m.superTieBreak=superTieBreak;m.winner=winsA>winsB?m.teamA:m.teamB;m.status='completed';if(m.stage!=='zone')refreshBracket();save();render();showToast('Resultado guardado correctamente.');
+}
+function handleClick(e){
+  const view=e.target.closest('[data-view]');if(view){go(view.dataset.view);return;}
+  const btn=e.target.closest('[data-action]');if(!btn)return;const action=btn.dataset.action;
+  if(action==='new-tournament'){
+    if(state.tournament&&!confirm('¿Querés iniciar un torneo nuevo? El evento actual se guardará en el historial individual y las parejas anteriores no se volverán a inscribir automáticamente.'))return;
+    openNewTournament();return;
+  }
+  if(action==='close-new'){document.getElementById('newDialog').close();return;}
+  if(action==='add-draft-pair'){
+    const a=state.players.find(p=>p.id===document.getElementById('draftPlayerA').value),b=state.players.find(p=>p.id===document.getElementById('draftPlayerB').value);
+    const error=pairEligibilityMessage(a,b,document.getElementById('tournamentModality').value,selectedTournamentCategory(),selectedSumConfig(),document.getElementById('categoryEligibility').value);if(error){showToast(error);return;}
+    if(draftPairs.some(reg=>reg.playerIds.includes(a.id)||reg.playerIds.includes(b.id))){showToast('Cada jugador puede inscribirse una sola vez en este torneo.');return;}
+    draftPairs.push({id:uid(),playerIds:[a.id,b.id]});document.getElementById('draftPlayerA').value='';document.getElementById('draftPlayerB').value='';updateDraftSummary();return;
+  }
+  if(action==='remove-draft-pair'){draftPairs=draftPairs.filter(x=>x.id!==btn.dataset.id);updateDraftSummary();return;}
+  if(action==='deactivate-player'){
+    const player=state.players.find(p=>p.id===btn.dataset.id);if(!player)return;
+    if(!confirm(`¿Dar de baja a ${player.name}? Ya no aparecerá en nuevas inscripciones, pero conservará sus estadísticas e historial.`))return;
+    player.active=false;save();render();showToast(`${player.name} fue dado de baja. Su historial se conservó.`);return;
+  }
+  if(action==='reactivate-player'){
+    const player=state.players.find(p=>p.id===btn.dataset.id);if(!player)return;
+    player.active=true;save();render();showToast(`${player.name} volvió a estar disponible para inscripciones.`);return;
+  }
+  if(action==='delete-player'){
+    const player=state.players.find(p=>p.id===btn.dataset.id);if(!player)return;
+    if(playerHasTournamentRecord(player.id)){showToast('Este jugador tiene torneos asociados. Usá “Dar de baja” para conservar su historial.');return;}
+    if(!confirm(`¿Eliminar definitivamente a ${player.name} del padrón? Esta acción no se puede deshacer.`))return;
+    state.players=state.players.filter(p=>p.id!==player.id);save();render();showToast(`${player.name} fue eliminado del padrón.`);return;
+  }
+  if(action==='quick-add-player'){
+    const result=addPlayerRecord(document.getElementById('quickPlayerName').value,document.getElementById('quickPlayerGender').value,document.getElementById('quickPlayerCategory').value);
+    if(!result.ok){showToast(result.message);return;}
+    document.getElementById('quickPlayerName').value='';document.getElementById('quickPlayerGender').value='';refreshDraftSelectors();renderPlayers();updateDraftSummary();showToast('Jugador agregado al padrón.');return;
+  }
+  if(action==='save-score'){saveScoreFromInputs(btn.dataset.id);return;}
+  if(action==='generate-bracket'){if(!zonesComplete()){showToast('Primero completá todos los partidos de zona.');return;}createBracket();render();go('playoffs');showToast('Cruces eliminatorios sorteados al azar.');return;}
+  if(action==='export')exportData();if(action==='import')document.getElementById('importFile').click();
+}
+document.body.addEventListener('click',handleClick);
+document.body.addEventListener('change',e=>{
+  if(e.target.id==='qualifierSelect'){
+    if(!state.tournament||bracketHasPlayedMatch()){showToast('La clasificación ya quedó cerrada porque hay resultados eliminatorios cargados.');render();return;}
+    const value=e.target.value;state.tournament.settings.qualifiedPerZone=value==='all'?'all':Number(value);if(state.tournament.bracket)state.tournament.bracket=null;save();render();showToast(`Clasifican ${value==='all'?'todas las parejas':`las ${value} primeras`} de cada zona. Volvé a sortear las eliminatorias.`);return;
+  }
+  const categoryPlayer=e.target.dataset.playerCategory;
+  if(categoryPlayer){const player=state.players.find(p=>p.id===categoryPlayer);if(player){player.category=e.target.value;save();render();showToast(`Categoría de ${player.name} actualizada.`);}return;}
+  const genderPlayer=e.target.dataset.playerGender;
+  if(genderPlayer){const player=state.players.find(p=>p.id===genderPlayer);if(player){player.gender=e.target.value;save();render();showToast(`Género de ${player.name} actualizado.`);}return;}
+  if(e.target.id==='tournamentModality')updateDraftSummary();
+  if(e.target.id==='tournamentCategory'){updateCategoryModeUI();updateDraftSummary();}
+  if(['sumLimit','sumRule','categoryEligibility'].includes(e.target.id)){if(e.target.id==='categoryEligibility')refreshDraftSelectors();updateDraftSummary();}
+});
+document.getElementById('playerForm').addEventListener('submit',e=>{
+  e.preventDefault();const result=addPlayerRecord(document.getElementById('playerName').value,document.getElementById('playerGender').value,document.getElementById('playerCategory').value);
+  if(!result.ok){showToast(result.message);return;}
+  document.getElementById('playerName').value='';document.getElementById('playerGender').value='';document.getElementById('playerCategory').value='8va';render();showToast('Jugador agregado al padrón.');document.getElementById('playerName').focus();
+});
+document.getElementById('playerSearch').addEventListener('input',renderPlayers);
+document.getElementById('newTournamentForm').addEventListener('submit',e=>{
+  e.preventDefault();const plan=zonePlan(draftPairs.length);if(!plan){showToast(draftPairs.length<4?'Necesitás al menos 4 parejas.':'La cantidad de parejas debe ser par para crear las zonas.');return;}
+  if(draftPairs.length*2!==new Set(draftPairs.flatMap(p=>p.playerIds)).size){showToast('Revisá las parejas: un jugador no puede estar anotado dos veces.');return;}
+  const modality=document.getElementById('tournamentModality').value,category=selectedTournamentCategory(),sumConfig=selectedSumConfig(),categoryEligibility=document.getElementById('categoryEligibility').value;
+  for(const reg of draftPairs){const a=state.players.find(p=>p.id===reg.playerIds[0]),b=state.players.find(p=>p.id===reg.playerIds[1]);const error=pairEligibilityMessage(a,b,modality,category,sumConfig,categoryEligibility);if(error){showToast(error);updateDraftSummary();return;}}
+  createTournament(document.getElementById('tournamentName').value,document.getElementById('setsPerMatch').value,category,modality,draftPairs,sumConfig,categoryEligibility);
+  document.getElementById('newDialog').close();draftPairs=[];render();go('zones');showToast('Torneo creado: parejas inscritas, zonas y tres fechas sorteadas.');
+});
+document.getElementById('importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const obj=JSON.parse(await f.text());let next;if(obj&&Array.isArray(obj.players))next=normalizeState(obj);else if(obj&&Array.isArray(obj.pairs)&&('tournament'in obj))next=migrateLegacyState(obj);else throw new Error('Formato');if(!confirm('Importar este archivo reemplazará el padrón, el historial y el torneo actual de CANCHA. ¿Continuar?'))return;state=next;save();render();showToast('Copia de seguridad importada.');}catch(err){showToast('No se pudo importar el archivo. Revisá que sea una copia de seguridad de CANCHA.');}e.target.value='';});
+function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='cancha-backup-v3-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);showToast('Copia de seguridad descargada.');}
+document.getElementById('mobileMenu').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
+render();
+let deferredInstallPrompt=null;
+const installButton=document.getElementById('installAppBtn');
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  deferredInstallPrompt=event;
+  if(installButton)installButton.hidden=false;
+});
+if(installButton){
+  installButton.addEventListener('click',async()=>{
+    if(!deferredInstallPrompt){showToast('Para instalar en iPhone/iPad: abrí Compartir en Safari y elegí “Agregar a pantalla de inicio”.');return;}
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt=null;
+    installButton.hidden=true;
+  });
+}
+window.addEventListener('appinstalled',()=>{if(installButton)installButton.hidden=true;showToast('CANCHA quedó instalada en este dispositivo.');});
+const checkUpdatesButton=document.getElementById('checkUpdatesBtn');
+if(checkUpdatesButton&&window.canchaNative&&typeof window.canchaNative.checkForUpdates==='function'){
+  checkUpdatesButton.hidden=false;
+  const appVersion=typeof window.canchaNative.getVersion==='function'?window.canchaNative.getVersion():'';
+  if(appVersion)document.getElementById('appVersionLabel').textContent=`CANCHA MANAGER · VERSIÓN ${appVersion}`;
+  checkUpdatesButton.addEventListener('click',()=>{window.canchaNative.checkForUpdates();showToast('Buscando actualizaciones de CANCHA…');});
+}
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('No se pudo activar el modo sin conexión:',error)));
+}
+
+</script>
+</body>
+</html>
