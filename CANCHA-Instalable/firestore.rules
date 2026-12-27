@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Cada administrador puede consultar únicamente su propio documento de rol.
+    // La creación y modificación de administradores se realiza desde Firebase Console.
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Padrón e historial compartidos: solo usuarios incluidos en admins pueden leer o modificar.
+    match /players/{playerId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+    match /tournaments/{tournamentId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+  }
+}

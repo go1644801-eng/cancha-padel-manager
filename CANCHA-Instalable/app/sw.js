@@ -1,7 +1,8 @@
-const CACHE_NAME = 'cancha-padel-manager-v2';
+const CACHE_NAME = 'cancha-padel-manager-v3-4';
 const APP_ASSETS = [
   './',
   './index.html',
+  './firebase-cloud.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

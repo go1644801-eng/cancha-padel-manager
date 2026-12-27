@@ -1,8 +1,8 @@
 {
   "name": "cancha-padel-manager",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "private": true,
-  "description": "CANCHA Padel Manager — aplicación de escritorio con actualización automática desde GitHub Releases",
+  "description": "CANCHA Padel Manager — aplicación de escritorio con sincronización Firebase y actualización automática desde GitHub Releases",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",

@@ -53,9 +53,33 @@
   .toast{left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center}
 }
 #installAppBtn[hidden]{display:none!important}
+
+.cloud-gate{position:fixed;inset:0;z-index:1000;background:rgba(12,22,37,.88);backdrop-filter:blur(10px);display:grid;place-items:center;padding:22px}
+.cloud-gate[hidden]{display:none!important}
+.cloud-card{width:min(100%,440px);background:#fff;border:1px solid #e7ebf1;border-radius:22px;padding:30px;box-shadow:0 24px 80px rgba(0,0,0,.28)}
+.cloud-brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}.cloud-brand .brand-mark{height:42px;width:42px;border-radius:13px;font-size:22px}.cloud-card h1{font-size:23px;letter-spacing:-.6px;margin:0 0 8px}.cloud-card p{color:#778398;font-size:12px;line-height:1.55;margin:0 0 20px}.cloud-form{display:grid;gap:11px}.cloud-form label{font-size:10px;letter-spacing:.7px;font-weight:800;color:#69778b}.cloud-form .input{width:100%;font-size:13px}.cloud-form .btn{width:100%;margin-top:4px;padding:12px}.cloud-message{padding:10px 12px;background:#f1f8ff;border:1px solid #dceafa;border-radius:10px;color:#526b8d;font-size:11px;line-height:1.5;margin-top:14px}.cloud-message.error{background:#fff4f4;border-color:#f5d8db;color:#ae3d49}.cloud-message.success{background:#effaf5;border-color:#d6f1e5;color:#27795d}.cloud-foot{font-size:10px;color:#9aa5b4;margin-top:17px;line-height:1.5}.cloud-account{font-size:10px;color:#738198;margin-right:5px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:520px){.cloud-card{padding:23px 19px}.cloud-card h1{font-size:20px}}
+
 </style>
 </head>
 <body>
+
+<div class="cloud-gate" id="cloudGate">
+  <div class="cloud-card">
+    <div class="cloud-brand"><div class="brand-mark">⌁</div><div><strong style="font-size:18px;letter-spacing:.4px">CANCHA</strong><small style="display:block;color:#93a1b7;font-size:10px;letter-spacing:1.8px;font-weight:800">PADEL MANAGER</small></div></div>
+    <div class="eyebrow">CANCHA CLUB · NUBE</div>
+    <h1>Conectate a tu club</h1>
+    <p>Ingresá con la cuenta autorizada para acceder al padrón, los torneos y las estadísticas compartidas de CANCHA.</p>
+    <form class="cloud-form" id="cloudLoginForm">
+      <div><label for="cloudEmail">CORREO ELECTRÓNICO</label><input class="input" id="cloudEmail" type="email" autocomplete="username" placeholder="tu correo" required></div>
+      <div><label for="cloudPassword">CONTRASEÑA</label><input class="input" id="cloudPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" required></div>
+      <button class="btn btn-primary" id="cloudLoginButton" type="submit">Ingresar a CANCHA →</button>
+    </form>
+    <div class="cloud-message" id="cloudGateMessage">Conectando con Firebase…</div>
+    <div class="cloud-foot">El acceso está limitado a usuarios autorizados por el administrador del club. Necesitás conexión a Internet para sincronizar los datos.</div>
+  </div>
+</div>
+
 <div class="app">
   <aside class="sidebar" id="sidebar">
     <div class="brand"><div class="brand-mark">⌁</div><div>CANCHA<small>PADEL MANAGER</small></div></div>
@@ -67,13 +91,13 @@
       <button class="nav-btn" data-view="playoffs"><span class="ico">⌘</span>Eliminatorias</button>
     </nav>
     <div class="sidebar-spacer"></div>
-    <div class="sidebar-note"><strong>Tu torneo, en orden.</strong>Los datos se guardan en este dispositivo. Una vez instalada, podés usar CANCHA sin conexión.</div>
-    <div class="sidebar-footer"><button class="btn btn-small update-app-btn" id="checkUpdatesBtn" type="button" hidden>↻ Buscar actualizaciones</button><div id="appVersionLabel">CANCHA MANAGER · VERSIÓN 3.3.0</div></div>
+    <div class="sidebar-note"><strong>CANCHA Club conectado.</strong>El padrón, los torneos y los resultados se sincronizan con la nube en los dispositivos autorizados.</div>
+    <div class="sidebar-footer"><button class="btn btn-small update-app-btn" id="checkUpdatesBtn" type="button" hidden>↻ Buscar actualizaciones</button><div id="appVersionLabel">CANCHA MANAGER · VERSIÓN 3.4.0</div></div>
   </aside>
   <main class="main">
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:12px"><button class="btn btn-light mobile-menu" id="mobileMenu">☰</button><div class="crumb">CANCHA <span style="color:#c6ced9;margin:0 7px">/</span> <strong id="crumbName">Resumen</strong></div></div>
-      <div class="top-actions"><div class="save-indicator"><span class="save-dot"></span>Guardado en este equipo</div><button class="btn btn-accent btn-small" id="installAppBtn" type="button" hidden>＋ Instalar app</button><button class="btn btn-light btn-small" data-action="export">↓ Exportar</button><button class="btn btn-light btn-small" data-action="import">↑ Importar</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+      <div class="top-actions"><div class="save-indicator" id="cloudStatusIndicator"><span class="save-dot" id="cloudStatusDot"></span><span id="cloudStatusText">Conectando a la nube…</span></div><span class="cloud-account" id="cloudAccountLabel" hidden></span><button class="btn btn-light btn-small" id="cloudSignOutBtn" type="button" hidden>Cerrar sesión</button><button class="btn btn-accent btn-small" id="installAppBtn" type="button" hidden>＋ Instalar app</button><button class="btn btn-light btn-small" data-action="export">↓ Exportar</button><button class="btn btn-light btn-small" data-action="import">↑ Importar</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
     </header>
     <div class="content">
       <section class="view active" id="view-overview">
@@ -213,7 +237,16 @@ function loadState(){
     return blankState();
   }catch(e){return blankState();}
 }
-function save(){storageSet(STORAGE_KEY,JSON.stringify(state));}
+let cloudReady=false;
+let applyingCloudState=false;
+function saveLocalOnly(){storageSet(STORAGE_KEY,JSON.stringify(state));}
+function save(){
+  saveLocalOnly();
+  if(cloudReady&&!applyingCloudState&&window.canchaFirebase&&typeof window.canchaFirebase.queueStateSync==='function'){
+    window.canchaFirebase.queueStateSync(state);
+    setCloudStatus('Sincronizando…','syncing');
+  }
+}
 function uid(){return 'id-'+Math.random().toString(36).slice(2,10)+'-'+Date.now().toString(36)}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function initials(name){return String(name||'').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()}
@@ -590,6 +623,133 @@ if('serviceWorker' in navigator && (location.protocol==='https:' || location.hos
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('No se pudo activar el modo sin conexión:',error)));
 }
 
+
+// --- CANCHA Club: autenticación y sincronización en la nube ---
+function setCloudStatus(label,kind='ok'){
+  const text=document.getElementById('cloudStatusText');
+  const dot=document.getElementById('cloudStatusDot');
+  if(text)text.textContent=label;
+  if(dot){dot.style.background=kind==='error'?'#e45f69':kind==='syncing'?'#e6a23c':'#168b6a';}
+}
+function setCloudGateMessage(message,kind='info'){
+  const el=document.getElementById('cloudGateMessage');if(!el)return;
+  el.textContent=message;el.className='cloud-message'+(kind==='error'?' error':kind==='success'?' success':'');
+}
+function hasCloudData(s){return !!(s&&(s.players?.length||s.history?.length||s.tournament));}
+function downloadStateBackup(s){
+  try{const blob=new Blob([JSON.stringify(s,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='cancha-respaldo-local-antes-de-sincronizar-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}catch(e){console.warn('No se pudo crear el respaldo previo a la sincronización:',e);}
+}
+function stateHasLocalOnlyRecords(local,remote){
+  const remotePlayers=new Map((remote.players||[]).map(p=>[p.id,p]));
+  const remoteHistory=new Map((remote.history||[]).map(t=>[t.id,t]));
+  const extraPlayers=(local.players||[]).some(p=>!remotePlayers.has(p.id)||JSON.stringify(remotePlayers.get(p.id))!==JSON.stringify(p));
+  const extraHistory=(local.history||[]).some(t=>!remoteHistory.has(t.id)||JSON.stringify(remoteHistory.get(t.id))!==JSON.stringify(t));
+  const differentCurrent=!!local.tournament&&!!remote.tournament&&(local.tournament.id!==remote.tournament.id||JSON.stringify(local.tournament)!==JSON.stringify(remote.tournament));
+  return extraPlayers||extraHistory||differentCurrent||(!remote.tournament&&!!local.tournament);
+}
+function mergeLocalAndCloud(local,remote){
+  const playersById=new Map((remote.players||[]).map(p=>[p.id,p]));
+  (local.players||[]).forEach(p=>{if(!playersById.has(p.id))playersById.set(p.id,p);});
+  const historyById=new Map((remote.history||[]).map(t=>[t.id||JSON.stringify(t),t]));
+  (local.history||[]).forEach(t=>{const key=t.id||JSON.stringify(t);if(!historyById.has(key))historyById.set(key,t);});
+  return {players:[...playersById.values()],history:[...historyById.values()],tournament:remote.tournament||local.tournament||null};
+}
+function friendlyCloudError(error){
+  const code=error?.code||'';
+  if(code==='auth/invalid-credential'||code==='auth/wrong-password'||code==='auth/user-not-found')return 'El correo o la contraseña no son correctos.';
+  if(code==='auth/too-many-requests')return 'Hubo demasiados intentos. Esperá un momento y volvé a probar.';
+  if(code==='auth/operation-not-allowed')return 'El acceso con correo y contraseña todavía no está habilitado en Firebase Authentication.';
+  if(code==='auth/network-request-failed')return 'No hay conexión con Firebase. Revisá Internet e intentá nuevamente.';
+  if(code==='permission-denied'||code==='firestore/permission-denied')return 'Firebase rechazó el acceso. Revisá que tu usuario figure en la colección admins y que las reglas de Firestore estén publicadas.';
+  return error?.message||'No se pudo conectar con CANCHA Club.';
+}
+let cloudAuthHandledUser=null;
+let cloudAccessDeniedMessage='';
+async function activateCloudForUser(user){
+  if(!user||!window.canchaFirebase)return;
+  setCloudGateMessage('Verificando permisos de administrador…');
+  setCloudStatus('Verificando acceso…','syncing');
+  try{
+    const isAdmin=await window.canchaFirebase.isAdmin();
+    if(!isAdmin){
+      cloudAccessDeniedMessage='Tu cuenta inició sesión, pero todavía no tiene permisos de CANCHA. El administrador debe agregar tu UID a la colección admins de Firestore.';
+      setCloudGateMessage(cloudAccessDeniedMessage,'error');
+      await window.canchaFirebase.signOut();
+      return;
+    }
+    setCloudGateMessage('Cargando jugadores y torneos…');
+    const local=normalizeState(state);
+    const remote=await window.canchaFirebase.loadState();
+    let merged;
+    if(!remote.hasData){
+      merged=local;
+      if(hasCloudData(merged))await window.canchaFirebase.replaceState(merged);
+    }else{
+      const hasLocal=hasCloudData(local);
+      const hasDifferences=hasLocal&&stateHasLocalOnlyRecords(local,remote);
+      if(hasDifferences)downloadStateBackup(local);
+      merged=mergeLocalAndCloud(local,remote);
+      const comparable=s=>JSON.stringify({players:s.players||[],history:s.history||[],tournament:s.tournament||null});
+      if(comparable(merged)!==comparable(remote))await window.canchaFirebase.replaceState(merged);
+    }
+    state=normalizeState(merged);
+    applyingCloudState=true;saveLocalOnly();applyingCloudState=false;
+    await window.canchaFirebase.startSync(remoteState=>{
+      if(!cloudReady)return;
+      const next=normalizeState(remoteState);
+      if(JSON.stringify(next)===JSON.stringify(state))return;
+      applyingCloudState=true;state=next;saveLocalOnly();render();applyingCloudState=false;
+      setCloudStatus('Sincronizado desde otro dispositivo','ok');
+      showToast('CANCHA recibió cambios desde otro dispositivo.');
+    });
+    cloudReady=true;
+    document.getElementById('cloudGate').hidden=true;
+    document.getElementById('cloudSignOutBtn').hidden=false;
+    document.getElementById('cloudAccountLabel').hidden=false;
+    document.getElementById('cloudAccountLabel').textContent=user.email||'Usuario autorizado';
+    setCloudStatus('Sincronizado en la nube','ok');
+    render();
+    if(!remote.hasData&&hasCloudData(merged))showToast('El padrón y los torneos locales se copiaron a Firebase.');
+    else if(remote.hasData&&hasCloudData(local)&&stateHasLocalOnlyRecords(local,remote))showToast('Se integraron registros locales. Se descargó un respaldo previo.');
+  }catch(error){
+    cloudReady=false;applyingCloudState=false;
+    setCloudGateMessage(friendlyCloudError(error),'error');
+    setCloudStatus('Error de sincronización','error');
+    console.error('CANCHA Firebase:',error);
+  }
+}
+window.addEventListener('cancha-firebase-ready',()=>{
+  const cloud=window.canchaFirebase;
+  if(!cloud){setCloudGateMessage('No se pudo iniciar el módulo de Firebase. Revisá la conexión a Internet.','error');return;}
+  setCloudGateMessage('Firebase está listo. Ingresá con la cuenta autorizada del club.');
+  document.getElementById('cloudLoginForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const button=document.getElementById('cloudLoginButton');button.disabled=true;button.textContent='Ingresando…';
+    setCloudGateMessage('Comprobando la cuenta…');
+    try{await cloud.signIn(document.getElementById('cloudEmail').value.trim(),document.getElementById('cloudPassword').value);}
+    catch(error){setCloudGateMessage(friendlyCloudError(error),'error');}
+    finally{button.disabled=false;button.textContent='Ingresar a CANCHA →';}
+  });
+  document.getElementById('cloudSignOutBtn').addEventListener('click',async()=>{if(confirm('¿Cerrar la sesión de CANCHA en este dispositivo?')){cloudReady=false;await cloud.signOut();}});
+  cloud.onAuthStateChanged(user=>{
+    if(!user){cloudReady=false;document.getElementById('cloudGate').hidden=false;document.getElementById('cloudSignOutBtn').hidden=true;document.getElementById('cloudAccountLabel').hidden=true;setCloudStatus('Sin sesión','error');setCloudGateMessage(cloudAccessDeniedMessage||'Ingresá con la cuenta autorizada del club.',cloudAccessDeniedMessage?'error':'info');cloudAccessDeniedMessage='';cloudAuthHandledUser=null;return;}
+    if(cloudAuthHandledUser===user.uid)return;
+    cloudAuthHandledUser=user.uid;
+    activateCloudForUser(user);
+  });
+});
+window.addEventListener('cancha-cloud-status',event=>{
+  const status=event.detail?.status;
+  if(status==='synced')setCloudStatus('Sincronizado en la nube','ok');
+  else if(status==='syncing')setCloudStatus('Sincronizando…','syncing');
+  else if(status==='error')setCloudStatus('Error de sincronización','error');
+});
+window.addEventListener('cancha-firebase-error',event=>{
+  const message=event.detail?.message||'No se pudo cargar Firebase.';
+  setCloudGateMessage(message,'error');setCloudStatus('Firebase no disponible','error');
+});
+
 </script>
+<script type="module" src="./firebase-cloud.js"></script>
 </body>
 </html>
