@@ -19,7 +19,7 @@ import {
 
 // La configuración web de Firebase identifica al proyecto; no contiene una contraseña de administrador.
 const firebaseConfig = {
-  apiKey: 'AIzaSyD0W67mP6cLXVBcUcLmKde6XA98BdwXKjA',
+  apiKey: 'AIzaSyD0w67mP6cLXVBcUcLmKde6XA98BdwXKjA',
   authDomain: 'cancha-club-bb371.firebaseapp.com',
   projectId: 'cancha-club-bb371',
   storageBucket: 'cancha-club-bb371.firebasestorage.app',
