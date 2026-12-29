@@ -10,15 +10,19 @@ url=f'http://127.0.0.1:{server.server_port}'
 shots=Path(os.environ.get('CANCHA_SCREENSHOTS','test-screenshots'));shots.mkdir(exist_ok=True)
 players=[{'id':'p'+str(i),'name':'Jugador '+str(i),'gender':'M' if i%2==0 else 'F','category':'8va','active':True} for i in range(16)]
 remote={'players':players,'history':[],'tournament':None,'hasData':True}
-mock="window.canchaFirebase={isAdmin:async()=>true,loadState:async()=>"+json.dumps(remote)+",replaceState:async()=>{},startSync:async()=>{},onAuthStateChanged:fn=>fn({uid:'fake',email:'demo@example.test'}),queueStateSync:()=>{}, startBoard:()=>({listen:()=>{},close:()=>{},start:async()=>{}})};window.dispatchEvent(new Event('cancha-firebase-ready'));"
+mock="window.canchaFirebase={isAdmin:async()=>true,loadState:async()=>("+json.dumps(remote)+"),replaceState:async()=>{},startSync:async()=>{},onAuthStateChanged:fn=>fn({uid:'fake',email:'demo@example.test'}),queueStateSync:()=>{}, startBoard:()=>({listen:()=>{},close:()=>{},start:async()=>{}})};window.dispatchEvent(new Event('cancha-firebase-ready'));"
 with sync_playwright() as p:
   browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
   page=browser.new_page(viewport={'width':1440,'height':900},service_workers='block')
-  errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+  errors=[];page.on('pageerror',lambda e:(errors.append(str(e)),print('JS ERROR:',e,flush=True)));page.on('dialog',lambda d:d.accept())
   page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
   page.route('**/firebase-cloud.js',lambda r:r.fulfill(content_type='text/javascript',body=mock))
   page.goto(url+'/',wait_until='domcontentloaded')
-  page.wait_for_function('cloudReady')
+  try:
+    page.wait_for_function('cloudReady',timeout=10000)
+  except Exception:
+    print('Mensaje de acceso:',page.locator('#cloudGateMessage').inner_text(),flush=True)
+    page.screenshot(path=str(shots/'error-acceso.png'));raise
   page.locator('[data-action=new-tournament]:visible').first.click()
   page.locator('#tournamentModality').select_option('Femenino')
   page.locator('#draftPlayerA').select_option('p0')
