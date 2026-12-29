@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { autoUpdater } = require('electron-updater');
@@ -7,8 +7,9 @@ app.setAppUserModelId('com.cancha.padelmanager');
 
 let mainWindow = null;
 let closeDisplay = () => {};
-let updateCheckInProgress = false;
-let manualUpdateCheck = false;
+let updates = null;
+let preparation = null;
+let preparationId = 0;
 let updatePollTimer = null;
 
 function storePath() {
@@ -53,7 +54,39 @@ ipcMain.on('cancha-store-set', (event, key, value) => {
     event.returnValue = false;
   }
 });
-ipcMain.on('cancha-check-updates', () => checkForUpdates(true));
+ipcMain.handle('cancha-backup',async(event,serialized)=>{
+  if(!mainWindow||event.sender!==mainWindow.webContents||event.senderFrame!==mainWindow.webContents.mainFrame)throw Error('Respaldo no autorizado.');
+  return require('./backups.cjs').saveBackup(path.join(app.getPath('userData'),'respaldos'),serialized);
+});
+function fromMain(event){
+  return !!mainWindow&&!mainWindow.isDestroyed()&&event.sender===mainWindow.webContents&&event.senderFrame===mainWindow.webContents.mainFrame;
+}
+ipcMain.on('cancha-check-updates',event=>{if(fromMain(event))void updates?.check(true)});
+ipcMain.handle('cancha-update-state',event=>fromMain(event)?updates?.snapshot():null);
+ipcMain.on('cancha-update-install',event=>{if(fromMain(event))void updates?.install(true)});
+ipcMain.on('cancha-update-prepared',(event,id,ok)=>{
+  if(!fromMain(event)||!preparation||preparation.id!==id)return;
+  const p=preparation;preparation=null;clearTimeout(p.timer);
+  if(ok===true)p.resolve();else p.reject(Error('Hay cambios pendientes.'));
+});
+function requestPreparation(){
+  return new Promise((resolve,reject)=>{
+    if(!mainWindow||mainWindow.isDestroyed()||preparation){reject(Error('CANCHA no está disponible.'));return}
+    const id=++preparationId;
+    const timer=setTimeout(()=>{preparation=null;reject(Error('No se confirmó el guardado.'))},12000);
+    preparation={id,resolve,reject,timer};
+    mainWindow.webContents.send('cancha-update-prepare',id);
+  });
+}
+async function backupForInstall(){
+  const file=storePath();
+  if(!fs.existsSync(file))return;
+  // Read strictly: an invalid store must never be mistaken for an empty store.
+  const store=JSON.parse(fs.readFileSync(file,'utf8'));
+  const serialized=store['cancha-padel-manager-v3'];
+  if(serialized!=null)await require('./backups.cjs').saveBackup(path.join(app.getPath('userData'),'respaldos'),serialized);
+}
+
 ipcMain.on('cancha-app-version', (event) => {
   event.returnValue = app.getVersion();
 });
@@ -82,122 +115,22 @@ function createWindow() {
   });
   mainWindow.webContents.on('did-start-loading', closeDisplay);
   mainWindow.webContents.on('render-process-gone', closeDisplay);
+  mainWindow.on('close', event=>updates?.onClose(event));
   mainWindow.on('closed', () => { closeDisplay(); mainWindow = null; });
-}
-
-function showUpdateDialog(options) {
-  if (mainWindow && !mainWindow.isDestroyed()) return dialog.showMessageBox(mainWindow, options);
-  return dialog.showMessageBox(options);
-}
-
-function configureAutoUpdater() {
-  if (!app.isPackaged) return;
-
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.allowPrerelease = false;
-  autoUpdater.disableWebInstaller = true;
-  autoUpdater.crossOriginHeaders = () => [];
-
-  autoUpdater.on('checking-for-update', () => {
-    console.log('CANCHA: comprobando actualizaciones…');
-  });
-  autoUpdater.on('update-available', (info) => {
-    console.log(`CANCHA: actualización ${info.version} disponible. Descargando…`);
-  });
-  autoUpdater.on('update-not-available', async (info) => {
-    updateCheckInProgress = false;
-    console.log(`CANCHA: ya está instalada la versión ${info.version}.`);
-    if (manualUpdateCheck) {
-      manualUpdateCheck = false;
-      await showUpdateDialog({
-        type: 'info',
-        title: 'CANCHA está actualizada',
-        message: `Ya tenés instalada la última versión (${app.getVersion()}).`,
-        buttons: ['Aceptar'],
-        defaultId: 0
-      });
-    }
-  });
-  autoUpdater.on('download-progress', (progress) => {
-    console.log(`CANCHA: descarga ${Math.round(progress.percent)}%`);
-  });
-  autoUpdater.on('update-downloaded', async (info) => {
-    updateCheckInProgress = false;
-    manualUpdateCheck = false;
-    const answer = await showUpdateDialog({
-      type: 'info',
-      title: 'Actualización lista',
-      message: `CANCHA ${info.version} ya está descargada. ¿Querés reiniciar ahora para instalarla?`,
-      detail: 'Tus jugadores, torneos e historial se conservan en este equipo.',
-      buttons: ['Reiniciar ahora', 'Más tarde'],
-      defaultId: 0,
-      cancelId: 1,
-      noLink: true
-    });
-    if (answer.response === 0) autoUpdater.quitAndInstall(false, true);
-  });
-  autoUpdater.on('error', async (error) => {
-    updateCheckInProgress = false;
-    console.warn('CANCHA: no se pudo comprobar/descargar la actualización:', error);
-    if (manualUpdateCheck) {
-      manualUpdateCheck = false;
-      await showUpdateDialog({
-        type: 'warning',
-        title: 'No se pudo buscar actualizaciones',
-        message: 'No pudimos conectarnos con GitHub Releases.',
-        detail: 'Comprobá tu conexión a Internet e intentá nuevamente. CANCHA seguirá funcionando con la versión instalada.',
-        buttons: ['Aceptar'],
-        defaultId: 0
-      });
-    }
-  });
-}
-
-async function checkForUpdates(manual = false) {
-  if (!app.isPackaged) {
-    if (manual) await showUpdateDialog({
-      type: 'info', title: 'Modo desarrollo',
-      message: 'La búsqueda de actualizaciones se activa en la versión instalada de CANCHA.' ,
-      buttons: ['Aceptar'], defaultId: 0
-    });
-    return;
-  }
-  if (updateCheckInProgress) {
-    if (manual) await showUpdateDialog({
-      type: 'info', title: 'CANCHA',
-      message: 'Ya hay una búsqueda o descarga de actualización en curso.',
-      buttons: ['Aceptar'], defaultId: 0
-    });
-    return;
-  }
-  updateCheckInProgress = true;
-  manualUpdateCheck = manual;
-  try {
-    await autoUpdater.checkForUpdates();
-  } catch (error) {
-    updateCheckInProgress = false;
-    console.warn('CANCHA: error al comprobar actualizaciones:', error);
-    if (manualUpdateCheck) {
-      manualUpdateCheck = false;
-      await showUpdateDialog({
-        type: 'warning', title: 'No se pudo buscar actualizaciones',
-        message: 'No pudimos conectarnos con GitHub Releases.',
-        detail: 'Comprobá tu conexión a Internet e intentá nuevamente.',
-        buttons: ['Aceptar'], defaultId: 0
-      });
-    }
-  }
 }
 
 app.whenReady().then(() => {
   closeDisplay = require('./pantalla.cjs')(() => mainWindow);
-  configureAutoUpdater();
+  updates=require('./updates.cjs').configureUpdates({
+    updater:autoUpdater,version:app.getVersion(),packaged:app.isPackaged,
+    publish:value=>{if(mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('cancha-update-status',value)},
+    prepare:requestPreparation,backup:backupForInstall
+  });
   createWindow();
   if (app.isPackaged) {
     // Primer control al abrir; luego vuelve a revisar cada cuatro horas.
-    setTimeout(() => checkForUpdates(false), 8000);
-    updatePollTimer = setInterval(() => checkForUpdates(false), 4 * 60 * 60 * 1000);
+    setTimeout(() => updates.check(false), 8000);
+    updatePollTimer = setInterval(() => updates.check(false), 4 * 60 * 60 * 1000);
   }
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

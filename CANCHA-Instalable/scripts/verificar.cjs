@@ -40,5 +40,13 @@ if(process.argv.includes('--archivos')){
   assert.equal(field('path'),name);
   assert.equal(field('sha512'),sha);
   assert.ok(fs.statSync(path.join(folder,name+'.blockmap')).size>0);
+  // La compilación debe conservar el proveedor de actualización dentro de Electron.
+  const unpacked=path.join(folder,'win-unpacked');
+  if(fs.existsSync(unpacked)){
+    const updateConfig=fs.readFileSync(path.join(unpacked,'resources','app-update.yml'),'utf8');
+    for(const [key,value] of Object.entries({provider:'github',owner:'go1644801-eng',repo:'cancha-padel-manager'})){
+      assert.match(updateConfig,new RegExp('^'+key+': *'+value+'\\s*$','m'),'Proveedor de actualización incorrecto: '+key);
+    }
+  }
   console.log('Archivos listos para '+tag);
 }

@@ -62,6 +62,9 @@
 
 </style>
 <link rel="stylesheet" href="./compartir.css">
+<link rel="stylesheet" href="./torneo.css">
+<link rel="stylesheet" href="./club-settings.css">
+<link rel="stylesheet" href="./updates.css">
 </head>
 <body>
 
@@ -92,8 +95,13 @@
       <button class="nav-btn" data-view="playoffs"><span class="ico">⌘</span>Eliminatorias</button>
     </nav>
     <div class="sidebar-spacer"></div>
+    <button class="nav-btn" id="clubSettingsBtn" type="button"><span class="ico">⚙</span>Configuración del club</button>
     <div class="sidebar-note"><strong>CANCHA Club conectado.</strong>El padrón, los torneos y los resultados se sincronizan con la nube en los dispositivos autorizados.</div>
-    <div class="sidebar-footer"><button class="btn btn-small update-app-btn" id="checkUpdatesBtn" type="button" hidden>↻ Buscar actualizaciones</button><div id="appVersionLabel">CANCHA MANAGER · VERSIÓN 3.4.3</div></div>
+    <div class="sidebar-footer"><section id="updatePanel" class="update-panel" hidden aria-label="Actualizaciones de CANCHA">
+      <strong id="updateTitle" role="status"></strong><p id="updateMessage"></p>
+      <progress id="updateProgress" max="100" value="0" hidden aria-label="Descarga de actualización"></progress>
+      <div id="updateActions" class="update-actions" hidden><button type="button" id="installUpdateBtn">Reiniciar ahora</button><button type="button" id="laterUpdateBtn">Más tarde</button></div>
+    </section><button class="btn btn-small update-app-btn" id="checkUpdatesBtn" type="button" hidden>↻ Buscar actualizaciones</button><div id="appVersionLabel">CANCHA MANAGER · VERSIÓN 3.4.4</div></div>
   </aside>
   <main class="main">
     <header class="topbar">
@@ -128,7 +136,7 @@
         </div>
       </section>
       <section class="view" id="view-zones">
-        <div class="page-head"><div><div class="eyebrow">FASE DE GRUPOS</div><h1>Zonas</h1><p>Partidos todos contra todos. Cargá los marcadores para actualizar las posiciones.</p></div><span class="pill" id="zonesPill">SIN SORTEO</span></div>
+        <div class="page-head"><div><div class="eyebrow">FASE DE GRUPOS</div><h1>Zonas</h1><p>Revisá las posiciones, organizá los cruces y cargá los resultados.</p></div><span class="pill" id="zonesPill">SIN SORTEO</span></div>
         <div id="zonesContent"></div>
       </section>
       <section class="view" id="view-playoffs">
@@ -144,7 +152,7 @@
     <div class="modal-body">
       <div class="form-grid">
         <div class="form-field form-span"><label class="field-label" for="tournamentName">NOMBRE DEL TORNEO</label><input class="input" style="width:100%" id="tournamentName" maxlength="50" placeholder="Ej. Americano de los viernes" value="Torneo de Pádel"></div>
-        <div class="form-field"><label class="field-label" for="tournamentCategory">CATEGORÍA DEL TORNEO</label><select class="input" style="width:100%" id="tournamentCategory"><option>8va</option><option>7ma</option><option>6ta</option><option>5ta</option><option>4ta</option><option>3ra</option><option>2da</option><option>1ra</option><option value="Suma">Suma por categorías…</option></select><div class="category-rule-note" id="categoryRuleNote">En una categoría estándar, un jugador puede anotarse en su categoría o en una superior, pero no en una categoría inferior a su nivel.</div></div>
+        <div class="form-field form-span"><label class="field-label" for="organizerName">ORGANIZADOR/A (OPCIONAL)</label><input class="input" style="width:100%" id="organizerName" maxlength="70" placeholder="Nombre y apellido"></div><div class="form-field"><label class="field-label" for="tournamentCategory">CATEGORÍA DEL TORNEO</label><select class="input" style="width:100%" id="tournamentCategory"><option>8va</option><option>7ma</option><option>6ta</option><option>5ta</option><option>4ta</option><option>3ra</option><option>2da</option><option>1ra</option><option value="Suma">Suma por categorías…</option></select><div class="category-rule-note" id="categoryRuleNote">En una categoría estándar, un jugador puede anotarse en su categoría o en una superior, pero no en una categoría inferior a su nivel.</div></div>
         <div class="form-field"><label class="field-label" for="tournamentModality">MODALIDAD</label><select class="input" style="width:100%" id="tournamentModality"><option value="Masculino">Masculino</option><option value="Femenino">Femenino</option><option value="Mixto">Mixto</option></select></div>
         <div class="form-field form-span"><label class="field-label" for="setsPerMatch">FORMATO DE LOS PARTIDOS</label><select class="input" style="width:100%" id="setsPerMatch"><option value="1">1 set directo</option><option value="2">2 sets + super tie-break si quedan 1–1</option></select></div>
       </div>
@@ -154,6 +162,7 @@
         <div class="sum-note">Cada categoría vale su número: 8va = 8, 7ma = 7… 1ra = 1. Ejemplo: 4ta + 8va = 12. Podés usar un tope máximo o exigir que la suma sea exacta.</div>
       </div>
       <div class="form-field form-span" style="margin-top:10px"><label class="field-label" for="categoryEligibility">REGLA DE CATEGORÍA</label><select class="input" style="width:100%" id="categoryEligibility"><option value="strict">Respetar categoría (recomendado)</option><option value="any">Permitir cualquier categoría</option></select><div class="category-rule-note">Con “Respetar categoría”, por ejemplo, un jugador de 3ra no puede anotarse en un torneo de 8va. Los jugadores sí pueden subir a una categoría más alta.</div></div>
+      <details class="competition-config"><summary>Configuración del torneo</summary><label class="field-label" for="competitionPreset">MODO DE ORGANIZACIÓN</label><select class="input" id="competitionPreset"><option value="auto">Automático</option><option value="manual">Manual</option><option value="custom">Personalizado</option></select><div id="competitionFields"></div></details>
       <div class="pair-signup-block">
         <div class="pair-signup-head"><div><div class="panel-title">Inscripción de parejas</div><div class="panel-sub">Elegí dos jugadores del padrón para formar cada dupla de este torneo.</div></div><span class="pill" id="draftPairCount">0 PAREJAS</span></div>
         <div class="pair-select-row">
@@ -161,7 +170,7 @@
           <div><label class="field-label" for="draftPlayerB">JUGADOR 2</label><select class="input" id="draftPlayerB" style="width:100%"><option value="">Seleccionar jugador</option></select></div>
           <button class="btn btn-accent" type="button" data-action="add-draft-pair">＋ Añadir pareja</button>
         </div>
-        <div id="draftPairsList"></div>
+        <div id="draftError" class="form-error" role="alert" hidden></div><div id="draftPairsList"></div>
         <div id="draftPairFeedback" class="modal-hint">Primero agregá jugadores al padrón y después formá las parejas para este evento.</div>
         <details class="quick-add-player">
           <summary>¿Falta alguien? Agregar jugador al padrón sin salir del torneo</summary>
@@ -173,12 +182,16 @@
           </div>
         </details>
       </div>
-      <div class="modal-hint" id="newTournamentHint">Cada pareja jugará tres partidos contra rivales distintos en su zona. El formato elegido se aplicará a las zonas y eliminatorias.</div>
+      <div class="modal-hint" id="newTournamentHint">Hasta tres rondas por zona según los resultados y la configuración.</div>
     </div>
     <div class="modal-actions"><button type="button" class="btn btn-light" data-action="close-new">Cancelar</button><button class="btn btn-primary" type="submit">Crear torneo y sortear zonas →</button></div>
   </form>
 </dialog>
-<div class="toast" id="toast"></div>
+<dialog class="modal organizer-modal" id="organizerDialog"><form id="organizerForm"><div class="modal-head"><h3 id="organizerTitle"></h3></div><div class="modal-body"><div id="organizerBody"></div><p id="organizerError" class="form-error" role="alert"></p></div><div class="modal-actions"><span id="organizerExtra"></span><button type="button" class="btn btn-light" id="organizerCancel">Cancelar</button><button type="submit" class="btn btn-primary">Confirmar</button></div></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="./deporte.js"></script>
+<script src="./torneo-ui.js"></script>
+<script src="./update-ui.js"></script>
 <script>
 function storageGet(key){
   try{
@@ -256,42 +269,20 @@ function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Mat
 function allTeams(){return state.tournament?.teams||[]}
 function teamName(id){const t=allTeams().find(x=>x.id===id);return t?t.name:'Por definir'}
 function teamSub(id){const t=allTeams().find(x=>x.id===id);return t?(t.players||[]).join(' / '):''}
-function showToast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
-function go(view){activeView=view;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));const names={overview:'Resumen',players:'Jugadores',zones:'Zonas',playoffs:'Eliminatorias'};document.getElementById('crumbName').textContent=names[view];document.getElementById('sidebar').classList.remove('open');render()}
-
-// Para que todas las duplas jueguen tres veces contra rivales distintos,
-// las zonas se forman con 4, 6 u 8 parejas. Cada zona necesita tamaño par.
-function zonePlan(n){
-  if(n<4||n%2!==0)return null;
-  let remaining=n;const sizes=[];
-  while(remaining>8){sizes.push(8);remaining-=8;}
-  if(remaining===2){const last=sizes.pop();if(!last)return null;sizes.push(last-2,4);}
-  else if(remaining>=4)sizes.push(remaining);
-  return sizes.reduce((a,b)=>a+b,0)===n?sizes:null;
-}
-function createThreeRoundSchedule(teams,zoneId){
-  let rotation=shuffle(teams);const matches=[];
-  for(let round=1;round<=3;round++){
-    const fixtures=[];
-    for(let i=0;i<rotation.length/2;i++){
-      fixtures.push({id:uid(),stage:'zone',zoneId,round,teamA:rotation[i].id,teamB:rotation[rotation.length-1-i].id,sets:[],superTieBreak:null,winner:null,status:'pending'});
-    }
-    matches.push(...shuffle(fixtures));
-    rotation=[rotation[0],rotation[rotation.length-1],...rotation.slice(1,-1)];
+function clearDraftError(){byId('draftError').hidden=true;byId('draftError').textContent='';['draftPlayerA','draftPlayerB'].forEach(id=>byId(id).removeAttribute('aria-invalid'))}
+function showToast(message,type='info'){
+  const dialog=[...document.querySelectorAll('dialog[open]')].pop();
+  if(dialog){
+    if(dialog.id==='newDialog'){const el=byId('draftError');el.textContent=message;el.hidden=false;if(type==='error'){['draftPlayerA','draftPlayerB'].forEach(id=>byId(id).setAttribute('aria-invalid','true'))}el.scrollIntoView({block:'nearest'});return}
+    if(dialog.id==='organizerDialog'){byId('organizerError').textContent=message;return}
+    let notice=dialog.querySelector('.dialog-notice');if(!notice){notice=document.createElement('p');notice.className='dialog-notice';notice.setAttribute('role','status');dialog.append(notice)}notice.textContent=message;return;
   }
-  return matches;
+  const el=byId('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),type==='error'?6500:3000)
 }
-function buildZones(teams){
-  const sizes=zonePlan(teams.length);if(!sizes)return [];
-  const randomized=shuffle(teams);let offset=0;
-  return sizes.map((size,i)=>{
-    const id='zone-'+(i+1);const group=randomized.slice(offset,offset+size);offset+=size;
-    const zone={id,name:'Zona '+String.fromCharCode(65+i),teams:group,matches:[]};
-    group.forEach(t=>t.zoneId=id);
-    zone.matches=createThreeRoundSchedule(group,id);return zone;
-  });
-}
-function createTournament(name,setsPerMatch,category,modality,registrations,sumConfig={},categoryEligibility='strict'){
+function go(view){const changed=activeView!==view;activeView=view;document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+view));document.querySelectorAll('.nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.view===view));const names={overview:'Resumen',players:'Jugadores',zones:'Zonas',playoffs:'Eliminatorias'};document.getElementById('crumbName').textContent=names[view];document.getElementById('sidebar').classList.remove('open');render();if(changed&&typeof window.scrollTo==='function')window.scrollTo(0,0)}
+
+function zonePlan(n){const sizes=D.plan(n);return sizes.length?sizes:null}
+function createTournament(name,setsPerMatch,category,modality,registrations,sumConfig={},categoryEligibility='strict',organizer='',competition=D.defaults){
   if(state.tournament)state.history.push(JSON.parse(JSON.stringify(state.tournament)));
   const categoryMode=category==='Suma'?'sum':'standard';
   const sumLimit=Math.max(2,Math.min(16,Number(sumConfig.limit)||12));
@@ -301,47 +292,36 @@ function createTournament(name,setsPerMatch,category,modality,registrations,sumC
     const players=reg.playerIds.map(id=>state.players.find(p=>p.id===id));
     return {id:uid(),playerIds:[...reg.playerIds],players:players.map(p=>p.name),name:players.map(p=>p.name).join(' & '),zoneId:null};
   });
-  const zones=buildZones(teams);
-  state.tournament={id:uid(),name:name.trim()||'Torneo de Pádel',category:categoryLabel,categoryMode,modality,createdAt:new Date().toISOString(),settings:{setsPerMatch:Number(setsPerMatch)===2?2:1,zoneMatchesPerPair:3,qualifiedPerZone:4,sumLimit,sumRule,categoryEligibility:categoryEligibility==='any'?'any':'strict'},teams,zones,bracket:null};
-  save();
+  const zones=makeModernZones(teams);
+  state.tournament={id:uid(),name:name.trim()||'Torneo de Pádel',category:categoryLabel,categoryMode,modality,organizer:String(organizer).trim().slice(0,70),createdAt:new Date().toISOString(),settings:{setsPerMatch:Number(setsPerMatch)===2?2:1,zoneMatchesPerPair:3,competition:{...competition},zonesPending:competition.zoneDraw==='manual',sumLimit,sumRule,categoryEligibility:categoryEligibility==='any'?'any':'strict'},teams,zones,bracket:null};
+  maybeAdvance();save();
 }
 function getZoneMatches(zone){return zone.matches||[]}
-function teamStats(teamId,zone){
-  const stats={played:0,wins:0,losses:0,setsFor:0,setsAgainst:0,gamesFor:0,gamesAgainst:0,points:0};
-  for(const m of getZoneMatches(zone)){
-    if(m.status!=='completed'||!m.winner)continue;
-    if(m.teamA!==teamId&&m.teamB!==teamId)continue;
-    stats.played++;if(m.winner===teamId){stats.wins++;stats.points+=3}else stats.losses++;
-    for(const s of (m.sets||[])){
-      const own=m.teamA===teamId?s.a:s.b,opp=m.teamA===teamId?s.b:s.a;
-      if(m.teamA===teamId){stats.gamesFor+=s.a;stats.gamesAgainst+=s.b}else{stats.gamesFor+=s.b;stats.gamesAgainst+=s.a}
-      if(own>opp)stats.setsFor++;else stats.setsAgainst++;
-    }
-    if(m.superTieBreak){const own=m.teamA===teamId?m.superTieBreak.a:m.superTieBreak.b,opp=m.teamA===teamId?m.superTieBreak.b:m.superTieBreak.a;if(m.teamA===teamId){stats.gamesFor+=m.superTieBreak.a;stats.gamesAgainst+=m.superTieBreak.b}else{stats.gamesFor+=m.superTieBreak.b;stats.gamesAgainst+=m.superTieBreak.a}if(own>opp)stats.setsFor++;else stats.setsAgainst++;}
-  }
-  stats.setDiff=stats.setsFor-stats.setsAgainst;stats.gameDiff=stats.gamesFor-stats.gamesAgainst;return stats;
-}
-function standings(zone){return zone.teams.map(t=>({team:t,stats:teamStats(t.id,zone)})).sort((a,b)=>b.stats.points-a.stats.points||b.stats.setDiff-a.stats.setDiff||b.stats.gameDiff-a.stats.gameDiff||b.stats.wins-a.stats.wins||a.team.name.localeCompare(b.team.name,'es'))}
+function teamStats(teamId,zone){return D.stats(teamId,zone)}
+function standings(zone){return D.standings(zone)}
 function allZoneMatches(){return state.tournament?state.tournament.zones.flatMap(z=>z.matches):[]}
 function zoneMatchesDone(){const m=allZoneMatches();return m.filter(x=>x.status==='completed').length}
-function zonesComplete(){const m=allZoneMatches();return m.length>0&&m.every(x=>x.status==='completed')}
+function zonesComplete(){const t=state.tournament;if(D.modern(t))return !t.settings.zonesPending&&t.zones.every(z=>D.complete(t,z)&&(D.config(t).qualification!=='manual'||z.teams.every(tm=>['qualified','eliminated'].includes(z.decisions?.[tm.id]?.qualification))));const m=allZoneMatches();return m.length>0&&m.every(x=>x.status==='completed')}
 function qualifierSetting(){return state.tournament?.settings?.qualifiedPerZone??2}
 function bracketHasPlayedMatch(){return !!state.tournament?.bracket?.rounds?.flatMap(r=>r.matches||[]).some(m=>m.status==='completed')}
 function qualifierLimitForZone(zone){const setting=qualifierSetting();return setting==='all'?zone.teams.length:Math.min(Math.max(1,Number(setting)||2),zone.teams.length)}
 function qualifierTotal(){return state.tournament?state.tournament.zones.reduce((sum,z)=>sum+qualifierLimitForZone(z),0):0}
 function bracketStartLabel(count){if(count<2)return 'sin cuadro eliminatorio';let size=2;while(size<count)size*=2;return roundLabel(size/2)}
-function qualifiedTeams(){if(!state.tournament)return[];const out=[];state.tournament.zones.forEach(z=>{const s=standings(z);s.slice(0,qualifierLimitForZone(z)).forEach((x,i)=>out.push({...x,zoneId:z.id,zoneName:z.name,place:i+1}))});return out}
+function qualifiedTeams(){if(!state.tournament)return[];if(D.modern(state.tournament))return D.qualified(state.tournament);const out=[];state.tournament.zones.forEach(z=>{const s=standings(z);s.slice(0,qualifierLimitForZone(z)).forEach((x,i)=>out.push({...x,zoneId:z.id,zoneName:z.name,place:i+1}))});return out}
 function seedOrder(n){if(n===2)return[1,2];const prev=seedOrder(n/2);return prev.flatMap(x=>[x,n+1-x])}
 function roundLabel(matchCount){return ({1:'Final',2:'Semifinales',4:'Cuartos de final',8:'Octavos de final',16:'Dieciseisavos de final',32:'Treintaidosavos de final'})[matchCount]||'Primera ronda'}
-function createBracket(){
-  const qualified=shuffle(qualifiedTeams());if(qualified.length<2)return;
-  let size=2;while(size<qualified.length)size*=2;
-  // El orden de las parejas se sortea: no se utiliza ranking ni cabezas de serie.
-  const slots=seedOrder(size).map(seed=>qualified[seed-1]?.team.id||null);const first=[];
-  for(let i=0;i<slots.length;i+=2)first.push({id:uid(),stage:'playoff',teamA:slots[i],teamB:slots[i+1],sets:[],superTieBreak:null,winner:null,status:'pending',sourceA:null,sourceB:null});
+function installBracket(pairs){
+  const first=pairs.map(([teamA,teamB])=>({id:uid(),stage:'playoff',teamA,teamB,sets:[],superTieBreak:null,winner:null,status:'pending',sourceA:null,sourceB:null}));
   const rounds=[{name:roundLabel(first.length),matches:first}];let previous=first;
   while(previous.length>1){const next=[];for(let i=0;i<previous.length;i+=2)next.push({id:uid(),stage:'playoff',teamA:null,teamB:null,sets:[],superTieBreak:null,winner:null,status:'waiting',sourceA:previous[i].id,sourceB:previous[i+1].id});rounds.push({name:roundLabel(next.length),matches:next});previous=next;}
-  state.tournament.bracket={rounds,qualifiedCount:qualified.length,createdAt:new Date().toISOString()};refreshBracket();save();
+  state.tournament.bracket={rounds,qualifiedCount:pairs.flat().filter(Boolean).length,createdAt:new Date().toISOString()};refreshBracket();
+}
+function createBracket(persist=true){
+  const t=state.tournament,qualified=qualifiedTeams();if(qualified.length<2)return;
+  let size=2;while(size<qualified.length)size*=2;
+  if(D.modern(t)){const c=D.config(t);if(c.bracketMode==='manual'&&c.bracketSize)size=c.bracketSize;installBracket(D.bracketPairs(t,qualified,size))}
+  else{const shuffled=shuffle(qualified);const slots=seedOrder(size).map(seed=>shuffled[seed-1]?.team.id||null);const pairs=[];for(let i=0;i<slots.length;i+=2)pairs.push(slots.slice(i,i+2));installBracket(pairs)}
+  if(persist)save();
 }
 function refreshBracket(){
   const rounds=state.tournament?.bracket?.rounds;if(!rounds)return;const first=rounds[0].matches;
@@ -358,15 +338,15 @@ function refreshBracket(){
   }
 }
 function findMatch(id){if(!state.tournament)return null;for(const z of state.tournament.zones){const m=z.matches.find(x=>x.id===id);if(m)return m}for(const r of state.tournament.bracket?.rounds||[]){const m=r.matches.find(x=>x.id===id);if(m)return m}return null}
-function formatScore(m){const s=(m.sets||[]).map(x=>`${x.a}-${x.b}`).join(' · ');return s+(m.superTieBreak?` · STB ${m.superTieBreak.a}-${m.superTieBreak.b}`:'')}
+function formatScore(m){const s=(m.sets||[]).map(x=>`${x.a}-${x.b}${x.tieBreak?' (TB '+x.tieBreak.a+'-'+x.tieBreak.b+')':''}`).join(' · ');return s+(m.superTieBreak?` · STB ${m.superTieBreak.a}-${m.superTieBreak.b}`:'')}
 function render(){renderOverview();renderPlayers();renderZones();renderPlayoffs();window.boardShare?.refresh();}
 function renderOverview(){
   const t=state.tournament;const playerCount=state.players.length;const pairCount=t?t.teams.length:0;const matches=t?allZoneMatches().length:0;const done=t?zoneMatchesDone():0;const knockout=t?.bracket?.rounds.flatMap(r=>r.matches)||[];const knockoutDone=knockout.filter(m=>m.status==='completed'||m.status==='bye').length;
-  document.getElementById('welcomeBanner').innerHTML=t?`<div class="welcome-tag">TORNEO ACTIVO</div><h2>${esc(t.name)}</h2><p>${esc(t.category||'')} · ${esc(t.modality||'')} · ${t.teams.length} parejas distribuidas en ${t.zones.length} ${t.zones.length===1?'zona':'zonas'}. Las parejas pertenecen únicamente a este evento; el padrón y las estadísticas son individuales.</p><div class="welcome-actions"><button class="btn btn-accent" data-view="${t.bracket?'playoffs':'zones'}">${t.bracket?'Ver eliminatorias':'Ir a las zonas'} →</button><button class="btn btn-light" data-view="players">Ver jugadores</button></div>`:`<div class="welcome-tag">BIENVENIDO A CANCHA</div><h2>Tu próximo torneo empieza acá.</h2><p>Primero cargá el padrón individual. Al tocar “Nuevo torneo” elegís categoría y modalidad, y armás las parejas que participan en ese evento. No se reutilizan automáticamente.</p><div class="welcome-actions"><button class="btn btn-accent" data-action="new-tournament">＋ Nuevo torneo</button><button class="btn btn-light" data-view="players">Gestionar jugadores</button></div>`;
+  document.getElementById('welcomeBanner').innerHTML=t?`<div class="welcome-tag">TORNEO ACTIVO</div><h2>${esc(t.name)}</h2><p>${esc(t.category||'')} · ${esc(t.modality||'')}${t.organizer?' · Organiza '+esc(t.organizer):''} · ${t.teams.length} parejas distribuidas en ${t.zones.length} ${t.zones.length===1?'zona':'zonas'}. Las parejas pertenecen únicamente a este evento; el padrón y las estadísticas son individuales.</p><div class="welcome-actions"><button class="btn btn-accent" data-view="${t.bracket?'playoffs':'zones'}">${t.bracket?'Ver eliminatorias':'Ir a las zonas'} →</button><button class="btn btn-light" data-view="players">Ver jugadores</button></div>`:`<div class="welcome-tag">BIENVENIDO A CANCHA</div><h2>Tu próximo torneo empieza acá.</h2><p>Primero cargá el padrón individual. Al tocar “Nuevo torneo” elegís categoría y modalidad, y armás las parejas que participan en ese evento. No se reutilizan automáticamente.</p><div class="welcome-actions"><button class="btn btn-accent" data-action="new-tournament">＋ Nuevo torneo</button><button class="btn btn-light" data-view="players">Gestionar jugadores</button></div>`;
   const stats=[['Jugadores en padrón',playerCount,'Registros individuales','♧'],['Parejas del torneo',pairCount,'Duplas de este evento','♧'],['Partidos de zona',matches,`${done} jugados`,'▤'],['Eliminatorias',knockout.length,`${knockoutDone} resueltos`,'⌘']];
   document.getElementById('statsGrid').innerHTML=stats.map(s=>`<div class="stat-card"><div class="stat-top"><span>${s[0]}</span><span class="stat-icon">${s[3]}</span></div><div class="stat-number">${s[1]}</div><div class="stat-sub">${s[2]}</div></div>`).join('');
-  const label=document.getElementById('tournamentStatus');label.textContent=!t?'SIN INICIAR':t.bracket?'FASE FINAL':done===matches&&matches>0?'ZONAS COMPLETAS':'EN CURSO';
-  let progress=0,desc=`${playerCount} jugadores en el padrón. Creá un torneo para empezar.`;if(t){progress=matches?Math.round(done/matches*100):100;desc=t.bracket?'El cuadro final avanza automáticamente con cada ganador.':`${done} de ${matches} partidos de zona disputados.`}
+  const label=document.getElementById('tournamentStatus');label.textContent=!t?'SIN INICIAR':t.bracket?'FASE FINAL':zonesComplete()?'ZONAS COMPLETAS':'EN CURSO';
+  let progress=0,desc=`${playerCount} jugadores en el padrón. Creá un torneo para empezar.`;if(t){progress=D.modern(t)?Math.round(t.zones.reduce((n,z)=>n+[1,2,3].filter(r=>D.roundDone(z,r)).length,0)/(Math.max(1,t.zones.length)*3)*100):(matches?Math.round(done/matches*100):0);if(D.modern(t)&&progress===100&&!zonesComplete())progress=99;desc=t.bracket?'El cuadro final avanza automáticamente con cada ganador.':`${done} de ${matches} partidos de zona disputados.`}
   document.getElementById('overviewProgress').innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div style="font-size:12px;font-weight:750">${t?'Fase de zonas':'Padrón de jugadores'}</div><div style="font-size:11px;color:#8d99aa">${t?progress+'%':playerCount+' jugadores'}</div></div><div class="progress-track"><div class="progress-fill" style="width:${t?progress:Math.min(100,playerCount/16*100)}%"></div></div><div class="progress-caption"><span>${esc(desc)}</span><span>${t?`${t.zones.length} zonas`:''}</span></div>${t&&zonesComplete()&&!t.bracket?`<div style="margin-top:16px"><button class="btn btn-accent" data-action="generate-bracket">Sortear eliminatorias →</button></div>`:''}${t&&t.bracket?`<div style="margin-top:16px"><button class="btn btn-primary" data-view="playoffs">Ver cuadro final →</button></div>`:''}`;
 }
 function allTournamentsForStats(){return [...(state.history||[]),...(state.tournament?[state.tournament]:[])];}
@@ -470,16 +450,17 @@ function updateDraftSummary(){
   const rule=document.getElementById('categoryEligibility').value;
   const plan=zonePlan(count);const hint=document.getElementById('newTournamentHint');
   const invalid=draftPairs.filter(reg=>{const a=state.players.find(p=>p.id===reg.playerIds[0]),b=state.players.find(p=>p.id===reg.playerIds[1]);return !!pairEligibilityMessage(a,b,modality,category,sumConfig,rule)}).length;
-  if(!count)hint.textContent='Cada pareja jugará tres partidos contra rivales distintos en su zona. El formato elegido se aplicará a las zonas y eliminatorias.';
-  else if(!plan)hint.textContent=count<4?`Hay ${count} parejas. Necesitás al menos 4 y una cantidad par para generar las zonas.`:`Hay ${count} parejas. Sumá o quitá una dupla: la cantidad debe ser par para que todas jueguen tres partidos.`;
-  else hint.textContent=`${count} parejas · zonas de ${plan.join(', ')} · ${categoryLabel} · ${modality}. Cada pareja disputará tres partidos de zona.${invalid?` Atención: ${invalid} pareja(s) no cumplen las reglas de inscripción.`:''}`;
+  if(!count)hint.textContent='Hasta tres rondas por zona. El tercer partido puede ser opcional según los resultados y la configuración.';
+  else if(!plan)hint.textContent='Hay '+count+' parejas. Necesitás al menos 4.';
+  else hint.textContent=count+' parejas · zonas de '+plan.join(', ')+' · '+categoryLabel+' · '+modality+(count%2?' · Puede haber descansos sin puntos.':'')+(invalid?' · Atención: hay parejas que no cumplen las reglas.':'');
   document.getElementById('draftPairsList').innerHTML=count?`<div class="draft-pair-list">${draftPairs.map((reg,i)=>{const a=state.players.find(p=>p.id===reg.playerIds[0]),b=state.players.find(p=>p.id===reg.playerIds[1]);const error=pairEligibilityMessage(a,b,modality,category,sumConfig,rule);const na=categoryNumber(a?.category),nb=categoryNumber(b?.category);const detail=category==='Suma'?`${esc(a?.category||'')} (${na??'?'}) + ${esc(b?.category||'')} (${nb??'?'}) = ${(na??0)+(nb??0)} / ${sumConfig.rule==='exact'?'exacta':'tope'} ${sumConfig.limit}`:`${esc(a?.category||'')} / ${esc(b?.category||'')}`;return `<div class="draft-pair-row ${error?'invalid':''}"><div><div class="draft-pair-name">${String(i+1).padStart(2,'0')} · ${esc(a?.name||'Jugador')} + ${esc(b?.name||'Jugador')}</div><div class="draft-pair-meta">${detail}</div>${error?`<div class="draft-pair-error">${esc(error)}</div>`:''}</div><button type="button" class="remove-btn" title="Quitar pareja" data-action="remove-draft-pair" data-id="${reg.id}">×</button></div>`}).join('')}</div>`:'<div class="draft-empty">Todavía no agregaste parejas a este torneo.</div>';
   document.getElementById('draftPairFeedback').textContent=state.players.length?`Padrón disponible: ${state.players.length} jugadores. Cada jugador puede anotarse una sola vez en este torneo.${category==='Suma'?` Categorías: 8va = 8, 7ma = 7… 1ra = 1. La suma se valida al añadir la pareja.`:''}`:'Todavía no hay jugadores en el padrón. Usá “Agregar jugador al padrón” abajo para comenzar.';
 }
-function openNewTournament(){draftPairs=[];document.getElementById('tournamentName').value='Torneo de Pádel';document.getElementById('tournamentCategory').value='8va';document.getElementById('tournamentModality').value='Masculino';document.getElementById('setsPerMatch').value='1';document.getElementById('sumLimit').value='12';document.getElementById('sumRule').value='max';document.getElementById('categoryEligibility').value='strict';document.getElementById('quickPlayerName').value='';document.getElementById('quickPlayerGender').value='';document.getElementById('quickPlayerCategory').value='8va';document.querySelector('.quick-add-player').open=false;updateCategoryModeUI();updateDraftSummary();document.getElementById('newDialog').showModal();}
+function openNewTournament(){draftPairs=[];byId('organizerName').value='';clearDraftError();fillNewConfig();document.querySelector('.competition-config').open=false;document.getElementById('tournamentName').value='Torneo de Pádel';document.getElementById('tournamentCategory').value='8va';document.getElementById('tournamentModality').value='Masculino';document.getElementById('setsPerMatch').value='1';document.getElementById('sumLimit').value='12';document.getElementById('sumRule').value='max';document.getElementById('categoryEligibility').value='strict';document.getElementById('quickPlayerName').value='';document.getElementById('quickPlayerGender').value='';document.getElementById('quickPlayerCategory').value='8va';document.querySelector('.quick-add-player').open=false;updateCategoryModeUI();updateDraftSummary();document.getElementById('newDialog').showModal();}
 function renderZones(){
-  const t=state.tournament;document.getElementById('zonesPill').textContent=t?`${t.zones.length} ZONAS`:'SIN SORTEO';
-  if(!t){document.getElementById('zonesContent').innerHTML=`<div class="empty-card"><div class="empty-icon">▤</div><h3>Todavía no hay zonas</h3><p>Primero inscribí al menos cuatro parejas y creá el torneo. CANCHA sorteará los grupos y los tres cruces de cada pareja.</p><button class="btn btn-primary" data-view="players">Ir a parejas →</button></div>`;return}
+  const t=state.tournament;document.getElementById('zonesPill').textContent=t?`${t.zones.length} ZONA${t.zones.length===1?'':'S'}`:'SIN SORTEO';
+  if(!t){document.getElementById('zonesContent').innerHTML=`<div class="empty-card"><div class="empty-icon">▤</div><h3>Todavía no hay zonas</h3><p>Primero inscribí al menos cuatro parejas y creá el torneo. CANCHA preparará las zonas y los cruces según tu configuración.</p><button class="btn btn-primary" data-view="players">Ir a parejas →</button></div>`;return}
+  if(D.modern(t)){renderModernZones(t);return}
   const setting=qualifierSetting();const totalQualifiers=qualifierTotal();const qualifierText=setting==='all'?'todas las parejas':`${setting} primeras ${setting===1?'pareja':'parejas'}`;
   const option2=setting===2?'selected':'';const option4=Number(setting)===4?'selected':'';const optionAll=setting==='all'?'selected':'';
   const canEditQualifiers=!bracketHasPlayedMatch();
@@ -488,43 +469,58 @@ function renderZones(){
   const currentFormatNote=`${t.teams.length===8&&t.zones.length===1?'Con las 8 parejas de este torneo: si pasan 2, la llave empieza en la final; si pasan 4, empieza en semifinales; si pasan todas, se juegan cuartos, semifinales y final. ':''}${t.teams.length===16&&t.zones.length===2?'Con 16 parejas en dos zonas de 8, clasificando las 4 primeras de cada zona se arma un cuadro de cuartos de final. ':''}`;
   document.getElementById('zonesContent').innerHTML=`<div class="notice">${formatNote}</div>${qualificationPanel}<div class="notice" style="margin-top:-5px">${currentFormatNote}El cuadro se sortea al azar entre las parejas clasificadas.</div><div class="zone-grid">${t.zones.map(z=>{
     const rows=standings(z);const done=z.matches.filter(m=>m.status==='completed').length;const qualifiedCount=qualifierLimitForZone(z);
-    return `<div class="zone-card"><div class="zone-head"><div><div class="zone-name">${esc(z.name)}</div><div class="zone-count">${z.teams.length} parejas · ${done}/${z.matches.length} partidos jugados</div></div><span class="pill">${done===z.matches.length?'COMPLETA':'EN JUEGO'}</span></div><div class="table-wrap"><table class="standings"><thead><tr><th>Pareja</th><th>Pts</th><th>PJ</th><th>PG</th><th>Dif. sets</th><th>Dif. games</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<qualifiedCount?'qual-row':''}"><td class="team-cell"><span class="rank ${i<qualifiedCount?'qual':''}">${i+1}</span>${esc(r.team.name)}<div class="team-members">${esc(r.team.players.join(' + '))}</div></td><td style="font-weight:850;color:#24334a">${r.stats.points}</td><td>${r.stats.played}</td><td>${r.stats.wins}</td><td>${r.stats.setDiff>0?'+':''}${r.stats.setDiff}</td><td>${r.stats.gameDiff>0?'+':''}${r.stats.gameDiff}</td></tr>`).join('')}</tbody></table></div><div class="zone-match-list"><div class="zone-match-title">Partidos de la zona</div>${[1,2,3].map(r=>`<div class="round-label" style="font-size:9px;font-weight:850;color:#93a0b1;text-transform:uppercase;letter-spacing:.8px;margin:10px 0 3px">Fecha ${r}</div>${z.matches.filter(m=>m.round===r).map(m=>matchRow(m)).join('')}`).join('')}</div></div>`
+    return `<div class="zone-card"><div class="zone-head"><div><div class="zone-name">${esc(z.name)}</div><div class="zone-count">${z.teams.length} parejas · ${done}/${z.matches.length} partidos jugados</div></div><span class="pill">${done===z.matches.length?'COMPLETA':'EN JUEGO'}</span></div><div class="table-wrap"><table class="standings"><thead><tr><th>Pareja</th><th>Pts</th><th>PJ</th><th>PG</th><th>Dif. sets</th><th>Dif. games</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<qualifiedCount?'qual-row':''}"><td class="team-cell"><span class="rank ${i<qualifiedCount?'qual':''}">${i+1}</span>${esc(r.team.name)}</td><td style="font-weight:850;color:#24334a">${r.stats.points}</td><td>${r.stats.played}</td><td>${r.stats.wins}</td><td>${r.stats.setDiff>0?'+':''}${r.stats.setDiff}</td><td>${r.stats.gameDiff>0?'+':''}${r.stats.gameDiff}</td></tr>`).join('')}</tbody></table></div><div class="zone-match-list"><div class="zone-match-title">Partidos de la zona</div>${[1,2,3].map(r=>`<div class="round-label" style="font-size:9px;font-weight:850;color:#93a0b1;text-transform:uppercase;letter-spacing:.8px;margin:10px 0 3px">Ronda ${r}</div>${z.matches.filter(m=>m.round===r).map(m=>matchRow(m)).join('')}`).join('')}</div></div>`
   }).join('')}</div>${zonesComplete()&&!t.bracket?`<div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn btn-accent" data-action="generate-bracket">Zonas completas · Sortear eliminatorias →</button></div>`:t.bracket?`<div class="notice success" style="margin-top:17px;margin-bottom:0">Las zonas ya están cerradas y el sorteo eliminatorio está generado. Podés continuar con los cruces en la pestaña Eliminatorias.</div>`:''}`;
 }
 function scoreEditor(m){
   if(!m.teamA||!m.teamB||m.status==='bye'||m.status==='waiting')return '';
-  const setsPerMatch=state.tournament.settings?.setsPerMatch||1;const rows=[];
-  for(let i=0;i<setsPerMatch;i++){const s=m.sets?.[i];rows.push({key:String(i),label:`SET ${i+1}`,a:s?.a??'',b:s?.b??''});}
-  if(setsPerMatch===2){const tb=m.superTieBreak;rows.push({key:'tb',label:'STB*',a:tb?.a??'',b:tb?.b??''});}
-  return `<div class="inline-result"><div class="inline-score-grid">${rows.map(r=>`<div class="inline-score-line"><span class="inline-score-label">${r.label}</span><input class="score-box" type="number" inputmode="numeric" min="0" max="${r.key==='tb'?30:20}" aria-label="${esc(r.label)} de ${esc(teamName(m.teamA))}" title="${esc(teamName(m.teamA))}" placeholder="–" data-score-match="${m.id}" data-score-set="${r.key}" data-score-side="a" value="${r.a}"><span class="score-dash">–</span><input class="score-box" type="number" inputmode="numeric" min="0" max="${r.key==='tb'?30:20}" aria-label="${esc(r.label)} de ${esc(teamName(m.teamB))}" title="${esc(teamName(m.teamB))}" placeholder="–" data-score-match="${m.id}" data-score-set="${r.key}" data-score-side="b" value="${r.b}"></div>`).join('')}</div><div style="display:grid;gap:4px;justify-items:end"><button class="btn ${m.status==='completed'?'btn-light':'btn-primary'} btn-small" data-action="save-score" data-id="${m.id}">${m.status==='completed'?'Actualizar':'Guardar'}</button>${setsPerMatch===2?'<span style="font-size:8px;color:#9aa5b4">* si quedan 1–1</span>':''}</div></div>`;
+  const count=state.tournament.settings?.setsPerMatch||1;
+  const input=(key,side,label,value)=>'<input class="score-box" type="number" inputmode="numeric" min="0" step="1" aria-label="'+esc(label+' de '+teamName(side==='a'?m.teamA:m.teamB))+'" placeholder="–" data-score-match="'+esc(m.id)+'" data-score-set="'+key+'" data-score-side="'+side+'" value="'+(value??'')+'">';
+  const columns=[];for(let i=0;i<count;i++){const set=m.sets?.[i];columns.push({key:String(i),label:'Set '+(i+1),data:set});columns.push({key:'tie'+i,label:'TB '+(i+1),data:set?.tieBreak})}
+  if(count===2)columns.push({key:'tb',label:'Súper TB',data:m.superTieBreak});
+  return '<div class="score-editor" data-score-card="'+esc(m.id)+'"><div class="score-table-wrap"><table class="score-table"><thead><tr><th>Pareja</th>'+columns.map(c=>'<th>'+c.label+'</th>').join('')+'</tr></thead><tbody>'+['a','b'].map(side=>'<tr><td class="'+(m.winner===(side==='a'?m.teamA:m.teamB)?'winner':'')+'">'+esc(teamName(side==='a'?m.teamA:m.teamB))+'</td>'+columns.map(c=>'<td>'+input(c.key,side,c.label,c.data?.[side])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div class="score-actions"><span class="score-feedback" role="alert" data-score-feedback="'+esc(m.id)+'"></span><button class="btn '+(m.status==='completed'?'btn-light':'btn-primary')+' btn-small" data-action="save-score" data-id="'+esc(m.id)+'">'+(m.status==='completed'?'Actualizar':'Guardar')+'</button></div></div>';
 }
-function matchRow(m){
-  const a=teamName(m.teamA),b=teamName(m.teamB),win=m.winner;
-  return `<div class="match-row"><div class="match-teams"><div class="match-meta">${m.round?`FECHA ${m.round} · `:''}${m.status==='completed'?'FINALIZADO':'PARTIDO'}</div><div class="match-team ${win===m.teamA?'winner':''}">${esc(a)}</div><div class="match-team ${win===m.teamB?'winner':''}">${esc(b)}</div>${m.status==='completed'?`<div class="match-score" style="text-align:left;margin-top:4px">${esc(formatScore(m))}</div>`:''}</div>${scoreEditor(m)}</div>`;
+function matchRow(m,index){
+  return '<article class="match-card '+(m.status==='completed'?'finished':'')+'"><div class="match-heading"><strong>'+(index?'Partido '+String(index).padStart(2,'0'):'Encuentro')+'</strong><span class="status-tag '+(m.status==='completed'?'qualified':'pending')+'">'+(m.status==='completed'?'Finalizado':'Pendiente')+'</span></div>'+scoreEditor(m)+(m.status==='completed'?'<p class="score-summary">'+esc(formatScore(m))+'</p>':'')+'</article>';
 }
 function renderPlayoffs(){
   const t=state.tournament;const pill=document.getElementById('playoffsPill');
   if(!t){pill.textContent='PENDIENTE';document.getElementById('playoffsContent').innerHTML=`<div class="empty-card"><div class="empty-icon">⌘</div><h3>El cuadro final todavía no está listo</h3><p>Completá los partidos de zona y CANCHA sorteará los cruces entre las parejas clasificadas para octavos, cuartos, semifinales o final.</p></div>`;return}
-  if(!t.bracket){pill.textContent=zonesComplete()?'LISTO PARA SORTEAR':'ESPERANDO ZONAS';document.getElementById('playoffsContent').innerHTML=`<div class="empty-card"><div class="empty-icon">⌘</div><h3>${zonesComplete()?'¡Las zonas están completas!':'Primero hay que terminar las zonas'}</h3><p>${zonesComplete()?'Ya están definidos los clasificados. Sorteá los cruces de forma aleatoria para comenzar la fase eliminatoria.':`Faltan ${allZoneMatches().length-zoneMatchesDone()} partidos de zona. Cuando todos tengan resultado, se habilitará el sorteo eliminatorio.`}</p>${zonesComplete()?`<button class="btn btn-accent" data-action="generate-bracket">Sortear cruces eliminatorios →</button>`:`<button class="btn btn-primary" data-view="zones">Ir a las zonas →</button>`}</div>`;return}
+  if(!t.bracket){pill.textContent=zonesComplete()?'LISTO PARA SORTEAR':'ESPERANDO ZONAS';document.getElementById('playoffsContent').innerHTML=`<div class="empty-card"><div class="empty-icon">⌘</div><h3>${zonesComplete()?'¡Las zonas están completas!':'Primero hay que terminar las zonas'}</h3><p>${zonesComplete()?'Ya están definidos los clasificados. Revisá los cruces para comenzar las eliminatorias.':`Completá las rondas y resolvé las clasificaciones pendientes para habilitar el cuadro.`}</p>${zonesComplete()?`<button class="btn btn-accent" data-action="generate-bracket">Sortear cruces eliminatorios →</button>`:`<button class="btn btn-primary" data-view="zones">Ir a las zonas →</button>`}</div>`;return}
   const rounds=t.bracket.rounds;const final=rounds[rounds.length-1].matches[0];const champ=final?.status==='completed'?final.winner:null;
   pill.textContent=champ?'TORNEO FINALIZADO':'EN JUEGO';
-  document.getElementById('playoffsContent').innerHTML=`${champ?`<div class="champion"><div class="trophy">🏆</div><div><strong>¡Campeones: ${esc(teamName(champ))}!</strong><span>${esc(teamSub(champ))}</span></div></div>`:''}<div class="notice">Clasificaron ${t.bracket.qualifiedCount} parejas. La llave comienza en ${esc(rounds[0].name.toLowerCase())}. Los enfrentamientos de la primera ronda se sortearon al azar, sin ranking ni cabezas de serie. ${rounds[0].matches.some(m=>m.status==='bye')?'Por la cantidad de clasificados, algunas parejas avanzan directamente a la siguiente ronda.':''} Los ganadores avanzan automáticamente.</div><div class="panel"><div class="panel-head"><div><div class="panel-title">Cuadro eliminatorio</div><div class="panel-sub">Cargá los resultados en los casilleros de cada partido, sin abrir ventanas adicionales.</div></div><span class="pill">${rounds.length} ${rounds.length===1?'RONDA':'RONDA(S)'}</span></div><div class="playoff-wrap"><div class="bracket">${rounds.map((r,ri)=>`<div class="bracket-round"><div class="round-heading">${esc(r.name)}</div>${r.matches.map((m,mi)=>`<div class="bracket-match"><div class="bracket-meta"><span>PARTIDO ${mi+1}</span><span>${m.status==='completed'?'FINALIZADO':m.status==='bye'?'PASE DIRECTO':m.status==='waiting'?'POR DEFINIR':'PENDIENTE'}</span></div><div class="bracket-side ${m.winner===m.teamA?'win':!m.teamA?'empty':''}"><span>${esc(m.teamA?teamName(m.teamA):'Por definir')}</span><span class="bracket-score">${m.winner===m.teamA&&m.status==='bye'?'BYE':''}</span></div><div class="bracket-side ${m.winner===m.teamB?'win':!m.teamB?'empty':''}"><span>${esc(m.teamB?teamName(m.teamB):'Por definir')}</span><span class="bracket-score">${m.winner===m.teamB&&m.status==='bye'?'BYE':''}</span></div>${m.status==='completed'?`<div class="match-score" style="margin-top:7px">${esc(formatScore(m))}</div>`:''}<div class="bracket-score-editor">${scoreEditor(m)}</div>${m.status==='bye'?`<div class="bracket-footer"><span class="status bye">Pasa directo</span></div>`:m.status==='waiting'?`<div class="bracket-footer"><span class="status">Esperando</span></div>`:''}</div>`).join('')}</div>`).join('')}</div></div></div>`;
+  document.getElementById('playoffsContent').innerHTML=`${champ?`<div class="champion"><div class="trophy">🏆</div><div><strong>¡Campeones: ${esc(teamName(champ))}!</strong><span>${esc(teamSub(champ))}</span><button class="btn btn-light btn-small" data-organize="awards">${t.settings.showBracket?'Mostrar premiación':'Mostrar cuadro en pantalla pública'}</button></div></div>`:''}<div class="notice">Clasificaron ${t.bracket.qualifiedCount} parejas. La llave comienza en ${esc(rounds[0].name.toLowerCase())}. ${rounds[0].matches.some(m=>m.status==='bye')?'Por la cantidad de clasificados, algunas parejas avanzan directamente a la siguiente ronda.':''} Los ganadores avanzan automáticamente.</div><div class="panel"><div class="panel-head"><div><div class="panel-title">Cuadro eliminatorio</div><div class="panel-sub">Cargá los resultados en los casilleros de cada partido, sin abrir ventanas adicionales.</div></div><span class="pill">${rounds.length} ${rounds.length===1?'RONDA':'RONDA(S)'}</span></div><div class="playoff-wrap"><div class="bracket">${rounds.map((r,ri)=>`<div class="bracket-round"><div class="round-heading">${esc(r.name)} ${D.modern(t)&&!rounds.slice(ri).some(x=>x.matches.some(m=>m.status==='completed'))&&(!ri||rounds[ri-1].matches.every(m=>['completed','bye'].includes(m.status)))?`<button class="btn btn-light btn-small" data-organize="bracket" data-round="${ri}">Editar cruces</button>`:''}</div>${r.matches.map((m,mi)=>`<div class="bracket-match"><div class="bracket-meta"><span>PARTIDO ${mi+1}</span><span>${m.status==='completed'?'FINALIZADO':m.status==='bye'?'PASE DIRECTO':m.status==='waiting'?'POR DEFINIR':'PENDIENTE'}</span></div>${(m.status==='waiting'||m.status==='bye')?`<div class="bracket-side ${m.winner&&m.winner===m.teamA?'win':!m.teamA?'empty':''}"><span>${esc(m.teamA?teamName(m.teamA):'Por definir')}</span><span class="bracket-score">${m.winner===m.teamA&&m.status==='bye'?'BYE':''}</span></div><div class="bracket-side ${m.winner&&m.winner===m.teamB?'win':!m.teamB?'empty':''}"><span>${esc(m.teamB?teamName(m.teamB):'Por definir')}</span><span class="bracket-score">${m.winner===m.teamB&&m.status==='bye'?'BYE':''}</span></div>`:''}${m.status==='completed'?`<div class="match-score" style="margin-top:7px">${esc(formatScore(m))}</div>`:''}<div class="bracket-score-editor">${scoreEditor(m)}</div>${m.status==='bye'?`<div class="bracket-footer"><span class="status bye">Pasa directo</span></div>`:m.status==='waiting'?`<div class="bracket-footer"><span class="status">Esperando</span></div>`:''}</div>`).join('')}</div>`).join('')}</div></div></div>`;
 }
-function validSet(a,b){if(a===b)return false;const hi=Math.max(a,b),lo=Math.min(a,b),d=hi-lo;return (hi===6&&lo<=4)||(hi===7&&(lo===5||lo===6));}
-function validSuperTieBreak(a,b){return a!==b&&Math.max(a,b)>=10&&Math.abs(a-b)>=2;}
-function scoreInputValue(id,key,side){return document.querySelector(`[data-score-match="${id}"][data-score-set="${key}"][data-score-side="${side}"]`)?.value??'';}
+function scoreInputValue(id,key,side){return document.querySelector('[data-score-match="'+id+'"][data-score-set="'+key+'"][data-score-side="'+side+'"]')?.value??''}
+function scoreError(id,message){const el=document.querySelector('[data-score-feedback="'+id+'"]');if(el)el.textContent=message;else showToast(message,'error')}
 function saveScoreFromInputs(id){
-  const m=findMatch(id);if(!m||!m.teamA||!m.teamB)return;
-  const count=state.tournament.settings?.setsPerMatch||1;const vals=[];
-  for(let i=0;i<count;i++){
-    const a=scoreInputValue(id,String(i),'a'),b=scoreInputValue(id,String(i),'b');
-    if(a===''||b===''){showToast(`Completá los dos números del set ${i+1}.`);return;}
-    const na=Number(a),nb=Number(b);if(!Number.isInteger(na)||!Number.isInteger(nb)||na<0||nb>20||!validSet(na,nb)){showToast(`El set ${i+1} no es válido. Usá un resultado como 6–4 o 7–6.`);return;}vals.push({a:na,b:nb});
+  const t=state.tournament,m=findMatch(id);if(!m||!m.teamA||!m.teamB)return;
+  const count=t.settings?.setsPerMatch||1,read=key=>({a:scoreInputValue(id,key,'a'),b:scoreInputValue(id,key,'b')});
+  let result;try{result=D.parseResult(Array.from({length:count},(_,i)=>({...read(String(i)),tb:read('tie'+i)})),count,read('tb'))}catch(err){scoreError(id,err.message);return}
+  const winner=result.side==='a'?m.teamA:m.teamB;
+  const changes=m.status==='completed'&&m.winner!==winner;
+  const zone=m.stage==='zone'?t.zones.find(z=>z.matches.includes(m)):null;
+  if(changes){
+    if(zone){
+      const later=D.modern(t)?zone.matches.filter(x=>x.round>m.round):[];
+      const played=later.filter(x=>x.status==='completed').length+(t.bracket?.rounds.flatMap(r=>r.matches).filter(x=>x.status==='completed').length||0);
+      if((later.length||t.bracket)&&!confirm('Cambiar el ganador puede modificar la clasificación. Se regenerarán las rondas posteriores de esta zona y el cuadro eliminatorio. '+played+' resultados posteriores se perderán. ¿Continuar?'))return;
+      if(D.modern(t)&&later.length||D.modern(t)&&zone.generatedRounds.some(n=>n>m.round)){
+        zone.matches=zone.matches.filter(x=>x.round<=m.round);zone.generatedRounds=zone.generatedRounds.filter(n=>n<=m.round);
+        zone.rests=Object.fromEntries(Object.entries(zone.rests||{}).filter(([r])=>Number(r)<=m.round));
+        // Explicit choices are shown again for review if underlying results change.
+        zone.decisions={};
+      }
+      t.bracket=null;
+    }else{
+      const ri=t.bracket.rounds.findIndex(r=>r.matches.includes(m));
+      const played=t.bracket.rounds.slice(ri+1).some(r=>r.matches.some(x=>x.status==='completed'));
+      if(played&&!confirm('Cambiar el ganador puede invalidar resultados de las siguientes instancias. ¿Continuar?'))return;
+    }
   }
-  let winsA=0,winsB=0;vals.forEach(s=>{if(s.a>s.b)winsA++;else winsB++;});let superTieBreak=null;
-  if(count===2&&winsA===winsB){const a=scoreInputValue(id,'tb','a'),b=scoreInputValue(id,'tb','b');if(a===''||b===''){showToast('Los sets quedaron 1–1. Completá el super tie-break para definir el ganador.');return;}const na=Number(a),nb=Number(b);if(!Number.isInteger(na)||!Number.isInteger(nb)||na<0||nb>30||!validSuperTieBreak(na,nb)){showToast('El super tie-break debe llegar al menos a 10 puntos y ganarse por 2 (por ejemplo, 10–8).');return;}superTieBreak={a:na,b:nb};if(na>nb)winsA++;else winsB++;}
-  else if(count===2){const a=scoreInputValue(id,'tb','a'),b=scoreInputValue(id,'tb','b');if(a!==''||b!==''){showToast('El super tie-break solo se carga si cada pareja ganó un set.');return;}}
-  m.sets=vals;m.superTieBreak=superTieBreak;m.winner=winsA>winsB?m.teamA:m.teamB;m.status='completed';if(m.stage!=='zone')refreshBracket();save();render();showToast('Resultado guardado correctamente.');
+  Object.assign(m,{sets:result.sets,superTieBreak:result.superTieBreak,winner,status:'completed'});
+  if(zone)maybeAdvance(t);else refreshBracket();
+  save();render();showToast('Resultado guardado correctamente.');
 }
 function handleClick(e){
   const view=e.target.closest('[data-view]');if(view){go(view.dataset.view);return;}
@@ -536,9 +532,9 @@ function handleClick(e){
   if(action==='close-new'){document.getElementById('newDialog').close();return;}
   if(action==='add-draft-pair'){
     const a=state.players.find(p=>p.id===document.getElementById('draftPlayerA').value),b=state.players.find(p=>p.id===document.getElementById('draftPlayerB').value);
-    const error=pairEligibilityMessage(a,b,document.getElementById('tournamentModality').value,selectedTournamentCategory(),selectedSumConfig(),document.getElementById('categoryEligibility').value);if(error){showToast(error);return;}
+    const error=pairEligibilityMessage(a,b,document.getElementById('tournamentModality').value,selectedTournamentCategory(),selectedSumConfig(),document.getElementById('categoryEligibility').value);if(error){showToast(error,'error');return;}
     if(draftPairs.some(reg=>reg.playerIds.includes(a.id)||reg.playerIds.includes(b.id))){showToast('Cada jugador puede inscribirse una sola vez en este torneo.');return;}
-    draftPairs.push({id:uid(),playerIds:[a.id,b.id]});document.getElementById('draftPlayerA').value='';document.getElementById('draftPlayerB').value='';updateDraftSummary();return;
+    clearDraftError();draftPairs.push({id:uid(),playerIds:[a.id,b.id]});document.getElementById('draftPlayerA').value='';document.getElementById('draftPlayerB').value='';updateDraftSummary();return;
   }
   if(action==='remove-draft-pair'){draftPairs=draftPairs.filter(x=>x.id!==btn.dataset.id);updateDraftSummary();return;}
   if(action==='deactivate-player'){
@@ -561,8 +557,8 @@ function handleClick(e){
     if(!result.ok){showToast(result.message);return;}
     document.getElementById('quickPlayerName').value='';document.getElementById('quickPlayerGender').value='';refreshDraftSelectors();renderPlayers();updateDraftSummary();showToast('Jugador agregado al padrón.');return;
   }
-  if(action==='save-score'){saveScoreFromInputs(btn.dataset.id);return;}
-  if(action==='generate-bracket'){if(!zonesComplete()){showToast('Primero completá todos los partidos de zona.');return;}createBracket();render();go('playoffs');showToast('Cruces eliminatorios sorteados al azar.');return;}
+  if(action==='save-score'){try{saveScoreFromInputs(btn.dataset.id)}catch(err){scoreError(btn.dataset.id,err.message||'No se pudo guardar el resultado.')}return;}
+  if(action==='generate-bracket'){if(D.modern(state.tournament)){try{editBracket()}catch(err){showToast(err.message,'error')}return;}if(!zonesComplete()){showToast('Primero completá todos los partidos de zona.');return;}createBracket();render();go('playoffs');showToast('Cruces eliminatorios sorteados al azar.');return;}
   if(action==='export')exportData();if(action==='import')document.getElementById('importFile').click();
 }
 document.body.addEventListener('click',handleClick);
@@ -586,16 +582,19 @@ document.getElementById('playerForm').addEventListener('submit',e=>{
 });
 document.getElementById('playerSearch').addEventListener('input',renderPlayers);
 document.getElementById('newTournamentForm').addEventListener('submit',e=>{
-  e.preventDefault();const plan=zonePlan(draftPairs.length);if(!plan){showToast(draftPairs.length<4?'Necesitás al menos 4 parejas.':'La cantidad de parejas debe ser par para crear las zonas.');return;}
+  e.preventDefault();const plan=zonePlan(draftPairs.length);if(!plan){showToast('Necesitás al menos 4 parejas.','error');return;}
   if(draftPairs.length*2!==new Set(draftPairs.flatMap(p=>p.playerIds)).size){showToast('Revisá las parejas: un jugador no puede estar anotado dos veces.');return;}
   const modality=document.getElementById('tournamentModality').value,category=selectedTournamentCategory(),sumConfig=selectedSumConfig(),categoryEligibility=document.getElementById('categoryEligibility').value;
   for(const reg of draftPairs){const a=state.players.find(p=>p.id===reg.playerIds[0]),b=state.players.find(p=>p.id===reg.playerIds[1]);const error=pairEligibilityMessage(a,b,modality,category,sumConfig,categoryEligibility);if(error){showToast(error);updateDraftSummary();return;}}
-  createTournament(document.getElementById('tournamentName').value,document.getElementById('setsPerMatch').value,category,modality,draftPairs,sumConfig,categoryEligibility);
-  document.getElementById('newDialog').close();draftPairs=[];render();go('zones');showToast('Torneo creado: parejas inscritas, zonas y tres fechas sorteadas.');
+  createTournament(document.getElementById('tournamentName').value,document.getElementById('setsPerMatch').value,category,modality,draftPairs,sumConfig,categoryEligibility,byId('organizerName').value,readConfig(byId('competitionFields')));
+  document.getElementById('newDialog').close();draftPairs=[];render();go('zones');showToast('Torneo creado.');if(state.tournament.settings.zonesPending)editZones();
 });
 document.getElementById('importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const obj=JSON.parse(await f.text());let next;if(obj&&Array.isArray(obj.players))next=normalizeState(obj);else if(obj&&Array.isArray(obj.pairs)&&('tournament'in obj))next=migrateLegacyState(obj);else throw new Error('Formato');if(!confirm('Importar este archivo reemplazará el padrón, el historial y el torneo actual de CANCHA. ¿Continuar?'))return;state=next;save();render();showToast('Copia de seguridad importada.');}catch(err){showToast('No se pudo importar el archivo. Revisá que sea una copia de seguridad de CANCHA.');}e.target.value='';});
 function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='cancha-backup-v3-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);showToast('Copia de seguridad descargada.');}
 document.getElementById('mobileMenu').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
+setupCompetitionForm();setupOrganizerUI();
+['draftPlayerA','draftPlayerB','tournamentModality','tournamentCategory','categoryEligibility','sumLimit','sumRule'].forEach(id=>byId(id).addEventListener('change',clearDraftError));
+document.body.addEventListener('input',e=>{if(e.target.dataset.scoreMatch){const feedback=document.querySelector('[data-score-feedback="'+e.target.dataset.scoreMatch+'"]');if(feedback)feedback.textContent=''}});
 render();
 let deferredInstallPrompt=null;
 const installButton=document.getElementById('installAppBtn');
@@ -619,7 +618,14 @@ if(checkUpdatesButton&&window.canchaNative&&typeof window.canchaNative.checkForU
   checkUpdatesButton.hidden=false;
   const appVersion=typeof window.canchaNative.getVersion==='function'?window.canchaNative.getVersion():'';
   if(appVersion)document.getElementById('appVersionLabel').textContent=`CANCHA MANAGER · VERSIÓN ${appVersion}`;
-  checkUpdatesButton.addEventListener('click',()=>{window.canchaNative.checkForUpdates();showToast('Buscando actualizaciones de CANCHA…');});
+  if(typeof window.setupCanchaUpdates==='function')window.setupCanchaUpdates(async()=>{
+    if(document.querySelector('dialog[open]')||[...document.querySelectorAll('input[data-score-match]')].some(el=>el.value!==el.defaultValue))return false;
+    if(cloudReady){
+      if(typeof window.canchaFirebase?.flushForUpdate!=='function'||!await window.canchaFirebase.flushForUpdate())return false;
+    }else if(hasCloudData(state))return false;
+    saveLocalOnly();
+    return true;
+  });
 }
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('No se pudo activar el modo sin conexión:',error)));
@@ -638,16 +644,25 @@ function setCloudGateMessage(message,kind='info'){
   el.textContent=message;el.className='cloud-message'+(kind==='error'?' error':kind==='success'?' success':'');
 }
 function hasCloudData(s){return !!(s&&(s.players?.length||s.history?.length||s.tournament));}
-function downloadStateBackup(s){
-  try{const blob=new Blob([JSON.stringify(s,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='cancha-respaldo-local-antes-de-sincronizar-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}catch(e){console.warn('No se pudo crear el respaldo previo a la sincronización:',e);}
+async function downloadStateBackup(s){
+  const canonical=D.canonical(s);
+  if(window.canchaNative?.backup)return await window.canchaNative.backup(canonical);
+  // Browser storage is scoped to the current site. Keep up to ten unique copies.
+  const key='cancha-padel-manager-backups';
+  const raw=localStorage.getItem(key);
+  const list=raw?JSON.parse(raw):[];
+  if(list.some(x=>x.data===canonical))return false;
+  list.push({createdAt:new Date().toISOString(),data:canonical});
+  localStorage.setItem(key,JSON.stringify(list.slice(-10)));
+  return true;
 }
 function stateHasLocalOnlyRecords(local,remote){
   const remotePlayers=new Map((remote.players||[]).map(p=>[p.id,p]));
   const remoteHistory=new Map((remote.history||[]).map(t=>[t.id,t]));
-  const extraPlayers=(local.players||[]).some(p=>!remotePlayers.has(p.id)||JSON.stringify(remotePlayers.get(p.id))!==JSON.stringify(p));
-  const extraHistory=(local.history||[]).some(t=>!remoteHistory.has(t.id)||JSON.stringify(remoteHistory.get(t.id))!==JSON.stringify(t));
-  const differentCurrent=!!local.tournament&&!!remote.tournament&&(local.tournament.id!==remote.tournament.id||JSON.stringify(local.tournament)!==JSON.stringify(remote.tournament));
-  return extraPlayers||extraHistory||differentCurrent||(!remote.tournament&&!!local.tournament);
+  const extraPlayers=(local.players||[]).some(p=>!remotePlayers.has(p.id)||D.canonical(remotePlayers.get(p.id))!==D.canonical(p));
+  const extraHistory=(local.history||[]).some(t=>!remoteHistory.has(t.id)||D.canonical(remoteHistory.get(t.id))!==D.canonical(t));
+  const differentCurrent=!!local.tournament&&D.canonical(local.tournament)!==D.canonical(remote.tournament);
+  return extraPlayers||extraHistory||differentCurrent;
 }
 function mergeLocalAndCloud(local,remote){
   const playersById=new Map((remote.players||[]).map(p=>[p.id,p]));
@@ -661,6 +676,7 @@ function friendlyCloudError(error){
   if(code==='auth/invalid-credential'||code==='auth/wrong-password'||code==='auth/user-not-found')return 'El correo o la contraseña no son correctos.';
   if(code==='auth/too-many-requests')return 'Hubo demasiados intentos. Esperá un momento y volvé a probar.';
   if(code==='auth/operation-not-allowed')return 'El acceso con correo y contraseña todavía no está habilitado en Firebase Authentication.';
+  if(code==='auth/api-key-not-valid.-please-pass-a-valid-api-key'||code==='auth/invalid-api-key')return 'Firebase rechazó la clave para este origen. Si estás en localhost, probá el instalador o la web publicada. Revisá las restricciones de la clave en Google Cloud antes de habilitar localhost.';
   if(code==='auth/network-request-failed')return 'No hay conexión con Firebase. Revisá Internet e intentá nuevamente.';
   if(code==='permission-denied'||code==='firestore/permission-denied')return 'Firebase rechazó el acceso. Revisá que tu usuario figure en la colección admins y que las reglas de Firestore estén publicadas.';
   return error?.message||'No se pudo conectar con CANCHA Club.';
@@ -681,7 +697,8 @@ async function activateCloudForUser(user){
     }
     setCloudGateMessage('Cargando jugadores y torneos…');
     const local=normalizeState(state);
-    const remote=await window.canchaFirebase.loadState();
+    const rawRemote=await window.canchaFirebase.loadState();
+    const remote={...normalizeState(rawRemote),hasData:rawRemote.hasData};
     let merged;
     if(!remote.hasData){
       merged=local;
@@ -689,9 +706,9 @@ async function activateCloudForUser(user){
     }else{
       const hasLocal=hasCloudData(local);
       const hasDifferences=hasLocal&&stateHasLocalOnlyRecords(local,remote);
-      if(hasDifferences)downloadStateBackup(local);
+      if(hasDifferences)await downloadStateBackup(local);
       merged=mergeLocalAndCloud(local,remote);
-      const comparable=s=>JSON.stringify({players:s.players||[],history:s.history||[],tournament:s.tournament||null});
+      const comparable=s=>D.canonical({players:(s.players||[]).slice().sort((a,b)=>a.id.localeCompare(b.id)),history:(s.history||[]).slice().sort((a,b)=>a.id.localeCompare(b.id)),tournament:s.tournament||null});
       if(comparable(merged)!==comparable(remote))await window.canchaFirebase.replaceState(merged);
     }
     state=normalizeState(merged);
@@ -699,13 +716,14 @@ async function activateCloudForUser(user){
     await window.canchaFirebase.startSync(remoteState=>{
       if(!cloudReady)return;
       const next=normalizeState(remoteState);
-      if(JSON.stringify(next)===JSON.stringify(state))return;
+      if(D.canonical(next)===D.canonical(state))return;
       applyingCloudState=true;state=next;saveLocalOnly();render();applyingCloudState=false;
       setCloudStatus('Sincronizado desde otro dispositivo','ok');
       showToast('CANCHA recibió cambios desde otro dispositivo.');
     });
     cloudReady=true;
     window.boardShare?.login();
+    window.clubSettings?.login();
     document.getElementById('cloudGate').hidden=true;
     document.getElementById('cloudSignOutBtn').hidden=false;
     document.getElementById('cloudAccountLabel').hidden=false;
@@ -713,7 +731,7 @@ async function activateCloudForUser(user){
     setCloudStatus('Sincronizado en la nube','ok');
     render();
     if(!remote.hasData&&hasCloudData(merged))showToast('El padrón y los torneos locales se copiaron a Firebase.');
-    else if(remote.hasData&&hasCloudData(local)&&stateHasLocalOnlyRecords(local,remote))showToast('Se integraron registros locales. Se descargó un respaldo previo.');
+    else if(remote.hasData&&hasCloudData(local)&&stateHasLocalOnlyRecords(local,remote))showToast('Se sincronizaron los datos. El respaldo local se conserva automáticamente.');
   }catch(error){
     cloudReady=false;applyingCloudState=false;
     setCloudGateMessage(friendlyCloudError(error),'error');
@@ -733,9 +751,9 @@ window.addEventListener('cancha-firebase-ready',()=>{
     catch(error){setCloudGateMessage(friendlyCloudError(error),'error');}
     finally{button.disabled=false;button.textContent='Ingresar a CANCHA →';}
   });
-  document.getElementById('cloudSignOutBtn').addEventListener('click',async()=>{if(confirm('¿Cerrar la sesión de CANCHA en este dispositivo?')){cloudReady=false;window.boardShare?.logout();await cloud.signOut();}});
+  document.getElementById('cloudSignOutBtn').addEventListener('click',async()=>{if(confirm('¿Cerrar la sesión de CANCHA en este dispositivo?')){cloudReady=false;window.boardShare?.logout();window.clubSettings?.logout();await cloud.signOut();}});
   cloud.onAuthStateChanged(user=>{
-    if(!user){cloudReady=false;window.boardShare?.logout();document.getElementById('cloudGate').hidden=false;document.getElementById('cloudSignOutBtn').hidden=true;document.getElementById('cloudAccountLabel').hidden=true;setCloudStatus('Sin sesión','error');setCloudGateMessage(cloudAccessDeniedMessage||'Ingresá con la cuenta autorizada del club.',cloudAccessDeniedMessage?'error':'info');cloudAccessDeniedMessage='';cloudAuthHandledUser=null;return;}
+    if(!user){cloudReady=false;window.boardShare?.logout();window.clubSettings?.logout();document.getElementById('cloudGate').hidden=false;document.getElementById('cloudSignOutBtn').hidden=true;document.getElementById('cloudAccountLabel').hidden=true;setCloudStatus('Sin sesión','error');setCloudGateMessage(cloudAccessDeniedMessage||'Ingresá con la cuenta autorizada del club.',cloudAccessDeniedMessage?'error':'info');cloudAccessDeniedMessage='';cloudAuthHandledUser=null;return;}
     if(cloudAuthHandledUser===user.uid)return;
     cloudAuthHandledUser=user.uid;
     activateCloudForUser(user);
@@ -787,8 +805,23 @@ window.addEventListener('cancha-firebase-error',event=>{
   <p id="shareBoardStatus" role="status"></p>
   <p id="shareBoardError" role="alert"></p>
 </dialog>
+<dialog id="clubSettingsDialog" class="modal" aria-labelledby="clubSettingsHeading">
+  <form id="clubSettingsForm">
+    <div class="modal-head"><h3 id="clubSettingsHeading">Personalización del club</h3><p>Identidad de las pantallas HDMI y web. La aplicación sigue siendo CANCHA.</p></div>
+    <div class="modal-body club-settings-fields">
+      <div class="club-settings-preview"><img id="clubPreviewLogo" alt="" src="icons/club-3mas1.png"><svg id="clubPreviewCancha" viewBox="0 0 60 60" hidden aria-hidden="true"><rect x="1" y="1" width="58" height="58" rx="14" fill="currentColor"/><g fill="none" stroke="#0b1726" stroke-width="3.7" transform="rotate(30 30 30)"><circle cx="30" cy="30" r="18"/><path d="M17 17q15 13 0 26M43 17q-15 13 0 26"/></g></svg><strong id="clubPreviewName">3+1 PADEL</strong></div>
+      <label><span class="field-label">NOMBRE DEL CLUB</span><input id="clubName" class="input" maxlength="60" required autocomplete="off"></label>
+      <label><span class="field-label">ESCUDO (PNG O JPG)</span><input id="clubLogoFile" class="input" type="file" accept="image/png,image/jpeg"></label>
+      <div class="club-settings-actions"><button type="button" class="btn btn-light" id="clubUseDefault">Restaurar 3+1 PADEL</button><button type="button" class="btn btn-light" id="clubUseCancha">Restaurar CANCHA</button><button type="button" class="btn btn-light" id="clubRemoveLogo">Quitar escudo</button></div>
+      <p id="clubSettingsStatus" class="club-settings-status" role="status"></p>
+    </div>
+    <div class="modal-actions"><button type="button" class="btn btn-light" id="clubSettingsClose">Cerrar</button><button type="submit" class="btn btn-primary" id="clubSettingsSave">Guardar cambios</button></div>
+  </form>
+</dialog>
+<script src="./club-brand.js"></script>
 <script src="./grilla.js"></script>
 <script src="./publicacion.js"></script>
 <script src="./compartir.js"></script>
+<script src="./club-settings.js"></script>
 <script type="module" src="./firebase-cloud.js"></script>
 </body></html>

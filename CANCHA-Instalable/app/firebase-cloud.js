@@ -11,7 +11,7 @@ import {
   getFirestore,
   collection,
   doc,
-  getDoc,
+  getDoc, setDoc,
   getDocs,
   onSnapshot,
   runTransaction, serverTimestamp,
@@ -115,11 +115,11 @@ async function flushState() {
     const maps = mapsFromState(state);
     const operations = [];
     for (const [id, data] of maps.players) {
-      if (JSON.stringify(playerCache.get(id) ?? null) !== JSON.stringify(data)) operations.push({ type: 'set', ref: doc(db, 'players', id), data });
+      if (CanchaRules.canonical(playerCache.get(id) ?? null) !== CanchaRules.canonical(data)) operations.push({ type: 'set', ref: doc(db, 'players', id), data });
     }
     for (const id of playerCache.keys()) if (!maps.players.has(id)) operations.push({ type: 'delete', ref: doc(db, 'players', id) });
     for (const [id, data] of maps.tournaments) {
-      if (JSON.stringify(tournamentCache.get(id) ?? null) !== JSON.stringify(data)) operations.push({ type: 'set', ref: doc(db, 'tournaments', id), data });
+      if (CanchaRules.canonical(tournamentCache.get(id) ?? null) !== CanchaRules.canonical(data)) operations.push({ type: 'set', ref: doc(db, 'tournaments', id), data });
     }
     for (const id of tournamentCache.keys()) if (!maps.tournaments.has(id)) operations.push({ type: 'delete', ref: doc(db, 'tournaments', id) });
     await commitOperations(operations);
@@ -130,7 +130,7 @@ async function flushState() {
     lastSyncError = error;
     console.error('CANCHA: error al sincronizar con Firestore:', error);
     emitStatus('error', error.message || 'No se pudo sincronizar.');
-    pendingState = state;
+    if(!pendingState)pendingState = state;
   } finally {
     syncInProgress = false;
     if (pendingState) setTimeout(flushState, 900);
@@ -141,6 +141,17 @@ function queueStateSync(state) {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(flushState, 650);
 }
+// Espera la confirmación del servidor antes de permitir un reinicio por actualización.
+async function flushForUpdate(){
+  clearTimeout(syncTimer);
+  const deadline=Date.now()+8000;
+  while(pendingState||syncInProgress){
+    if(!auth?.currentUser||Date.now()>=deadline)return false;
+    if(pendingState&&!syncInProgress)void flushState();
+    await new Promise(resolve=>setTimeout(resolve,120));
+  }
+  return !lastSyncError;
+}
 function startSync(onRemoteState) {
   if (stopPlayers) stopPlayers();
   if (stopTournaments) stopTournaments();
@@ -149,17 +160,17 @@ function startSync(onRemoteState) {
   const notify = () => {
     if (!playersReady || !tournamentsReady) return;
     clearTimeout(applyTimer);
-    applyTimer = setTimeout(() => onRemoteState(stateFromCaches()), 140);
+    applyTimer = setTimeout(() => { if(!pendingState&&!syncInProgress)onRemoteState(stateFromCaches()); }, 140);
   };
   stopPlayers = onSnapshot(collection(db, 'players'), snapshot => {
     playerCache = new Map(snapshot.docs.map(d => [d.id, d.data()]));
     playersReady = true;
-    notify();
+    if(!snapshot.metadata.hasPendingWrites)notify();
   }, error => { console.error(error); emitStatus('error', error.message); });
   stopTournaments = onSnapshot(collection(db, 'tournaments'), snapshot => {
     tournamentCache = new Map(snapshot.docs.map(d => [d.id, d.data()]));
     tournamentsReady = true;
-    notify();
+    if(!snapshot.metadata.hasPendingWrites)notify();
   }, error => { console.error(error); emitStatus('error', error.message); });
 }
 async function isAdmin() {
@@ -178,6 +189,14 @@ try {
 
   window.canchaFirebase = Object.freeze({
     signIn(email, password) { return signInWithEmailAndPassword(auth, email, password); },
+    watchClub(onValue,onError){
+      return onSnapshot(doc(db,'publicBoards','branding'),{includeMetadataChanges:true},snap=>{
+        if(!snap.metadata.hasPendingWrites&&!snap.metadata.fromCache)onValue(snap.data());
+      },onError);
+    },
+    saveClub(value){
+      return setDoc(doc(db,'publicBoards','branding'),window.CanchaClub.normalize(value));
+    },
     startBoard(){
       publication?.close();
       publication=window.createPublication({db,doc,runTransaction,serverTimestamp,onSnapshot,project:window.canchaBoard});
@@ -190,7 +209,8 @@ try {
     loadState,
     replaceState,
     startSync,
-    queueStateSync
+    queueStateSync,
+    flushForUpdate
   });
   window.dispatchEvent(new Event('cancha-firebase-ready'));
 } catch (error) {

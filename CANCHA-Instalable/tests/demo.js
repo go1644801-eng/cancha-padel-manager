@@ -8,7 +8,7 @@
   ].map((players,i)=>({id:'p'+(i+1),players}));
   const results=[
     [[6,2],[6,4]], [[4,6],[6,3],[8,10]], [[6,3],[7,5]], [[2,6],[4,6]],
-    [[7,5],[6,4]], [[6,4],[3,6],[10,8]], [[6,4],[4,6],[11,9]]
+    [[7,5],[6,4]], [[6,4],[3,6],[10,8]], [[6,4],[6,6],[11,9]]
   ];
   const $=id=>document.getElementById(id);
   let step=3;
@@ -21,7 +21,7 @@
       const tb=values?.[2];
       return {teamA,teamB,winner:values?(last[0]>last[1]?teamA:teamB):null,
         status:values?'completed':teamA&&teamB?'pending':'waiting',
-        sets:(values||[]).slice(0,2).map(([a,b])=>({a,b})),superTieBreak:tb?{a:tb[0],b:tb[1]}:null};
+        sets:(values||[]).slice(0,2).map(([a,b])=>a===6&&b===6?{a,b,tieBreak:{a:5,b:7}}:{a,b}),superTieBreak:tb?{a:tb[0],b:tb[1]}:null};
     }
     let ids=pairs.map(t=>t.id);
     const rounds=['Cuartos de final','Semifinales','Final'].map(name=>{
@@ -33,9 +33,9 @@
     const zones=[0,4].map(offset=>{
       n=0;
       const matches=[[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]].map(([a,b])=>match(pairs[offset+a].id,pairs[offset+b].id));
-      return {name:offset?'Zona B':'Zona A',matches};
+      return {name:offset?'Zona B':'Zona A',matches,teams:pairs.slice(offset,offset+4)};
     });
-    const raw={name:'Copa del Club',category:'Suma 12',modality:'Mixto',teams:pairs,zones,bracket:{rounds}};
+    const raw={name:'Copa del Club',category:'Suma 12',modality:'Mixto',organizer:'Equipo del club',teams:pairs,zones,bracket:{rounds}};
     if(mode==='zones')raw.bracket=null;
     const board=canchaBoard(raw);
     window.screenBoard.show(board);

@@ -2,7 +2,7 @@
 
 Gestión de torneos de pádel para Windows. Organizá parejas y zonas, cargá los resultados y seguí las eliminatorias hasta la final.
 
-[Descargar la última versión](https://github.com/go1644801-eng/cancha-padel-manager/releases/latest) · [Guía de instalación y publicación](PUBLICAR-3.4.3.md)
+[Descargar la última versión](https://github.com/go1644801-eng/cancha-padel-manager/releases/latest) · [Guía de instalación y publicación](PUBLICAR-3.4.4.md)
 
 ## En el club
 
@@ -21,6 +21,6 @@ Al terminar, elegí **Detener publicación** y esperá la confirmación. Cerrar 
 
 El código de escritorio, la web, las pruebas y la configuración de Firebase están en [CANCHA-Instalable](CANCHA-Instalable/). Los BAT y comandos npm de la raíz ejecutan las tareas de esa carpeta.
 
-Con Node.js 22.12 o posterior, ejecutá `npm test` para probar la grilla o `npm run demo` para generar una demostración local con datos ficticios. Consultá la [guía](PUBLICAR-3.4.3.md) para compilar o publicar.
+Con Node.js 22.12 o posterior, ejecutá `npm test` para probar la lógica y la grilla o `npm run demo` para generar una demostración local con datos ficticios. Consultá la [guía de la 3.4.4](PUBLICAR-3.4.4.md) para compilar o publicar.
 
 Mantené fuera del repositorio las credenciales privadas, los respaldos del padrón y los datos de los torneos.
