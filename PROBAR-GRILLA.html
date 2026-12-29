@@ -139,7 +139,7 @@ button:disabled{opacity:.45}
   function award(m){
     var scores=(m.sets||[]).map(function(s){return esc(s.a)+'–'+esc(s.b)+(s.tieBreak?' (TB '+esc(s.tieBreak.a)+'–'+esc(s.tieBreak.b)+')':'')}).join(' · ');
     if(m.superTieBreak)scores+=' · STB '+esc(m.superTieBreak.a)+'–'+esc(m.superTieBreak.b);
-    return '<section class="award-screen"><h2>¡Felicitaciones!</h2><div class="award-item gold-award">'+trophy('gold')+'<div><small>1.º puesto · Pareja campeona</small><strong>'+esc(m[m.winner])+'</strong></div></div><div class="award-item silver-award">'+trophy('silver')+'<div><small>2.º puesto · Segundo puesto</small><strong>'+esc(m[m.winner==='a'?'b':'a'])+'</strong></div></div><p class="award-result">Resultado de la final · '+scores+'</p></section>';
+    return '<section class="award-screen"><h2>¡Felicitaciones!</h2><div class="award-item gold-award">'+trophy('gold')+'<div><small>1.º puesto · Pareja campeona</small><strong>'+esc(m[m.winner])+'</strong></div></div><div class="award-item silver-award">'+trophy('silver')+'<div><small>2.º puesto · Pareja subcampeona</small><strong>'+esc(m[m.winner==='a'?'b':'a'])+'</strong></div></div><p class="award-result">Resultado de la final · '+scores+'</p></section>';
   }
   function table(p){
     return '<section class="sheet positions-sheet"><h2>'+esc(p.name)+'</h2><div class="public-table-wrap"><table class="public-table"><thead><tr><th>Pareja</th><th>Pts</th><th>PJ</th><th>PG</th><th>PP</th><th>Dif. S</th><th>Dif. G</th><th>Estado</th></tr></thead><tbody>'+p.standings.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.points)+'</td><td>'+esc(r.played)+'</td><td>'+esc(r.wins)+'</td><td>'+esc(r.losses)+'</td><td>'+esc(r.setDiff)+'</td><td>'+esc(r.gameDiff)+'</td><td><span class="public-status '+(r.status==='qualified'?'qualified':r.status==='eliminated'?'eliminated':'pending')+'">'+(r.status==='qualified'?'Clasificada':r.status==='eliminated'?'Eliminada':'En definición')+'</span></td></tr>'}).join('')+'</tbody></table></div></section>';
@@ -349,8 +349,12 @@ button:disabled{opacity:.45}
     if(![1,2,3].every(n=>roundDone(z,n)))return false;
     return z.teams.every(team=>status(t,z,team.id)!=='pending');
   }
+  function confirmedStatus(t,z,id){
+    if(config(t).qualification==='manual'&&!['qualified','eliminated'].includes(z.decisions?.[id]?.qualification))return 'pending';
+    return status(t,z,id);
+  }
   function qualified(t){
-    return t.zones.flatMap(z=>standings(z).map((r,i)=>({...r,zoneId:z.id,zoneName:z.name,place:i+1})).filter(r=>status(t,z,r.team.id)==='qualified'));
+    return t.zones.flatMap(z=>standings(z).map((r,i)=>({...r,zoneId:z.id,zoneName:z.name,place:i+1})).filter(r=>confirmedStatus(t,z,r.team.id)==='qualified'));
   }
   function bracketPairs(t,entries,size,random=Math.random){
     const c=config(t);
@@ -364,7 +368,7 @@ button:disabled{opacity:.45}
     return shuffle(first.concat(pairs),random);
   }
   const canonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
-  root.CanchaRules={defaults,config,modern,copy,plan,parseResult,stats,standings,status,roundDone,eligible,pairings,suggestRound,setRound,nextRound,complete,qualified,bracketPairs,canonical,wonBy};
+  root.CanchaRules={defaults,config,modern,copy,plan,parseResult,stats,standings,status,confirmedStatus,roundDone,eligible,pairings,suggestRound,setRound,nextRound,complete,qualified,bracketPairs,canonical,wonBy};
 })(typeof globalThis!=='undefined'?globalThis:this);
 </script><script>// La proyección pública conserva el esquema 1. Incluye solo datos visibles del torneo.
 (function(root){
@@ -393,7 +397,7 @@ button:disabled{opacity:.45}
     const group=g=>({name:clean(g.name,40),matches:(g.matches||[]).map(match)});
     const zones=(t.zones||[]).map(z=>{
       const g=group(z);
-      if(rules&&Array.isArray(z.teams))g.standings=rules.standings(z).map(r=>({name:labels.get(r.team.id)||'Pareja',points:r.stats.points,played:r.stats.played,wins:r.stats.wins,losses:r.stats.losses,setDiff:r.stats.setDiff,gameDiff:r.stats.gameDiff,status:rules.modern(t)?rules.status(t,z,r.team.id):'pending'}));
+      if(rules&&Array.isArray(z.teams))g.standings=rules.standings(z).map(r=>({name:labels.get(r.team.id)||'Pareja',points:r.stats.points,played:r.stats.played,wins:r.stats.wins,losses:r.stats.losses,setDiff:r.stats.setDiff,gameDiff:r.stats.gameDiff,status:rules.modern(t)?rules.confirmedStatus(t,z,r.team.id):'pending'}));
       return g;
     });
     const rounds=(t.bracket?.rounds||[]).map(group);

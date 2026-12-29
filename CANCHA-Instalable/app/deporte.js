@@ -134,8 +134,12 @@
     if(![1,2,3].every(n=>roundDone(z,n)))return false;
     return z.teams.every(team=>status(t,z,team.id)!=='pending');
   }
+  function confirmedStatus(t,z,id){
+    if(config(t).qualification==='manual'&&!['qualified','eliminated'].includes(z.decisions?.[id]?.qualification))return 'pending';
+    return status(t,z,id);
+  }
   function qualified(t){
-    return t.zones.flatMap(z=>standings(z).map((r,i)=>({...r,zoneId:z.id,zoneName:z.name,place:i+1})).filter(r=>status(t,z,r.team.id)==='qualified'));
+    return t.zones.flatMap(z=>standings(z).map((r,i)=>({...r,zoneId:z.id,zoneName:z.name,place:i+1})).filter(r=>confirmedStatus(t,z,r.team.id)==='qualified'));
   }
   function bracketPairs(t,entries,size,random=Math.random){
     const c=config(t);
@@ -149,5 +153,5 @@
     return shuffle(first.concat(pairs),random);
   }
   const canonical=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
-  root.CanchaRules={defaults,config,modern,copy,plan,parseResult,stats,standings,status,roundDone,eligible,pairings,suggestRound,setRound,nextRound,complete,qualified,bracketPairs,canonical,wonBy};
+  root.CanchaRules={defaults,config,modern,copy,plan,parseResult,stats,standings,status,confirmedStatus,roundDone,eligible,pairings,suggestRound,setRound,nextRound,complete,qualified,bracketPairs,canonical,wonBy};
 })(typeof globalThis!=='undefined'?globalThis:this);

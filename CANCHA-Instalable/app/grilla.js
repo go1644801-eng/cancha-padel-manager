@@ -25,7 +25,7 @@
     const group=g=>({name:clean(g.name,40),matches:(g.matches||[]).map(match)});
     const zones=(t.zones||[]).map(z=>{
       const g=group(z);
-      if(rules&&Array.isArray(z.teams))g.standings=rules.standings(z).map(r=>({name:labels.get(r.team.id)||'Pareja',points:r.stats.points,played:r.stats.played,wins:r.stats.wins,losses:r.stats.losses,setDiff:r.stats.setDiff,gameDiff:r.stats.gameDiff,status:rules.modern(t)?rules.status(t,z,r.team.id):'pending'}));
+      if(rules&&Array.isArray(z.teams))g.standings=rules.standings(z).map(r=>({name:labels.get(r.team.id)||'Pareja',points:r.stats.points,played:r.stats.played,wins:r.stats.wins,losses:r.stats.losses,setDiff:r.stats.setDiff,gameDiff:r.stats.gameDiff,status:rules.modern(t)?rules.confirmedStatus(t,z,r.team.id):'pending'}));
       return g;
     });
     const rounds=(t.bracket?.rounds||[]).map(group);

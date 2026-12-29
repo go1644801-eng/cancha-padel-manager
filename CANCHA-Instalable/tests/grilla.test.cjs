@@ -44,7 +44,7 @@ test('La demo se ejecuta de forma aislada, pasa de cuartos a la final y permite 
   assert.equal((output().match(/C\. Luna \/ T\. Paz<\/span>/g)||[]).length,2);
   for(let i=0;i<3;i++)$('step').onclick();
   assert.match(output(),/Pareja campeona<\/small><strong>L\. Pérez \/ J\. Silva/);
-  assert.match(output(),/Segundo puesto<\/small><strong>M\. Molina \/ C\. Gil/);
+  assert.match(output(),/Pareja subcampeona<\/small><strong>M\. Molina \/ C\. Gil/);
   assert.match(output(),/STB 11–9/);assert.match(output(),/TB 5–7/);assert.match(output(),/metal-cup gold/);assert.match(output(),/metal-cup silver/);
   $('back').onclick();assert.doesNotMatch(output(),/Pareja campeona/);
   $('phase').onclick();assert.match(output(),/Zona A/);

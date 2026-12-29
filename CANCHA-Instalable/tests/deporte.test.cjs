@@ -89,3 +89,11 @@ test('Respaldos silenciosos, deduplicación y retención',async()=>{
     const sample=JSON.parse(await fs.readFile(path.join(folder,files.find(f=>f.startsWith('cancha-backup-'))),'utf8'));assert.ok(Array.isArray(sample.players));
   }finally{await fs.rm(folder,{recursive:true,force:true})}
 });
+test('La clasificación manual solo publica decisiones confirmadas',()=>{
+  const t=tournament(4,{qualification:'manual'}),z=t.zones[0];round(t,z,1);z.matches.forEach(m=>win(m));
+  round(t,z,2);z.matches.filter(m=>m.round===2).forEach(m=>win(m));
+  const q=z.teams.find(x=>D.status(t,z,x.id)==='qualified');assert.ok(q);
+  assert.equal(D.qualified(t).length,0);assert.equal(D.confirmedStatus(t,z,q.id),'pending');
+  z.decisions[q.id]={qualification:'qualified'};assert.equal(D.qualified(t).length,1);
+  assert.equal(D.confirmedStatus(t,z,q.id),'qualified');
+});
