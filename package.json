@@ -1,67 +1,13 @@
 {
   "name": "cancha-padel-manager",
-  "version": "3.5.1",
+  "version": "3.4.3",
   "private": true,
-  "description": "CANCHA Padel Manager — corrección de actualización de caché y diagnóstico de Firebase",
-  "main": "desktop/main.cjs",
   "scripts": {
-    "start": "electron .",
-    "dist:win": "electron-builder --win nsis --x64",
-    "release:win": "electron-builder --win nsis --x64 --publish always"
-  },
-  "devDependencies": {
-    "electron": "45.8.2",
-    "electron-builder": "^26.0.12"
-  },
-  "build": {
-    "appId": "com.cancha.padelmanager",
-    "productName": "CANCHA Padel Manager",
-    "asar": true,
-    "directories": {
-      "output": "release",
-      "buildResources": "desktop"
-    },
-    "files": [
-      "app/**/*",
-      "desktop/main.cjs",
-      "desktop/preload.cjs",
-      "package.json"
-    ],
-    "win": {
-      "icon": "desktop/cancha.ico",
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "CANCHA Padel Manager",
-      "uninstallDisplayName": "CANCHA Padel Manager"
-    },
-    "artifactName": "CANCHA-Padel-Manager-Setup-${version}.${ext}",
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "go1644801-eng",
-        "repo": "cancha-padel-manager",
-        "releaseType": "release"
-      }
-    ]
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/go1644801-eng/cancha-padel-manager.git"
-  },
-  "dependencies": {
-    "electron-updater": "^6.8.11"
+    "start": "npm --prefix CANCHA-Instalable run start",
+    "dist:win": "npm --prefix CANCHA-Instalable run dist:win",
+    "release:win": "npm --prefix CANCHA-Instalable run release:win",
+    "test": "npm --prefix CANCHA-Instalable run test",
+    "demo": "npm --prefix CANCHA-Instalable run demo",
+    "postinstall": "npm --prefix CANCHA-Instalable ci --no-fund --no-audit"
   }
 }
