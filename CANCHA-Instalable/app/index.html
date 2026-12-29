@@ -64,6 +64,7 @@
 <link rel="stylesheet" href="./compartir.css">
 <link rel="stylesheet" href="./torneo.css">
 <link rel="stylesheet" href="./club-settings.css">
+<link rel="stylesheet" href="./updates.css">
 </head>
 <body>
 
@@ -96,7 +97,11 @@
     <div class="sidebar-spacer"></div>
     <button class="nav-btn" id="clubSettingsBtn" type="button"><span class="ico">⚙</span>Configuración del club</button>
     <div class="sidebar-note"><strong>CANCHA Club conectado.</strong>El padrón, los torneos y los resultados se sincronizan con la nube en los dispositivos autorizados.</div>
-    <div class="sidebar-footer"><button class="btn btn-small update-app-btn" id="checkUpdatesBtn" type="button" hidden>↻ Buscar actualizaciones</button><div id="appVersionLabel">CANCHA MANAGER · VERSIÓN 3.4.4</div></div>
+    <div class="sidebar-footer"><section id="updatePanel" class="update-panel" hidden aria-label="Actualizaciones de CANCHA">
+      <strong id="updateTitle" role="status"></strong><p id="updateMessage"></p>
+      <progress id="updateProgress" max="100" value="0" hidden aria-label="Descarga de actualización"></progress>
+      <div id="updateActions" class="update-actions" hidden><button type="button" id="installUpdateBtn">Reiniciar ahora</button><button type="button" id="laterUpdateBtn">Más tarde</button></div>
+    </section><button class="btn btn-small update-app-btn" id="checkUpdatesBtn" type="button" hidden>↻ Buscar actualizaciones</button><div id="appVersionLabel">CANCHA MANAGER · VERSIÓN 3.4.4</div></div>
   </aside>
   <main class="main">
     <header class="topbar">
@@ -186,6 +191,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="./deporte.js"></script>
 <script src="./torneo-ui.js"></script>
+<script src="./update-ui.js"></script>
 <script>
 function storageGet(key){
   try{
@@ -612,7 +618,14 @@ if(checkUpdatesButton&&window.canchaNative&&typeof window.canchaNative.checkForU
   checkUpdatesButton.hidden=false;
   const appVersion=typeof window.canchaNative.getVersion==='function'?window.canchaNative.getVersion():'';
   if(appVersion)document.getElementById('appVersionLabel').textContent=`CANCHA MANAGER · VERSIÓN ${appVersion}`;
-  checkUpdatesButton.addEventListener('click',()=>{window.canchaNative.checkForUpdates();showToast('Buscando actualizaciones de CANCHA…');});
+  if(typeof window.setupCanchaUpdates==='function')window.setupCanchaUpdates(async()=>{
+    if(document.querySelector('dialog[open]')||[...document.querySelectorAll('input[data-score-match]')].some(el=>el.value!==el.defaultValue))return false;
+    if(cloudReady){
+      if(typeof window.canchaFirebase?.flushForUpdate!=='function'||!await window.canchaFirebase.flushForUpdate())return false;
+    }else if(hasCloudData(state))return false;
+    saveLocalOnly();
+    return true;
+  });
 }
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')){
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('No se pudo activar el modo sin conexión:',error)));

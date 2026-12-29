@@ -10,11 +10,17 @@ url=f'http://127.0.0.1:{server.server_port}'
 shots=Path(os.environ.get('CANCHA_SCREENSHOTS','test-screenshots'));shots.mkdir(exist_ok=True)
 players=[{'id':'p'+str(i),'name':'Jugador '+str(i),'gender':'M' if i%2==0 else 'F','category':'8va','active':True} for i in range(16)]
 remote={'players':players,'history':[],'tournament':None,'hasData':True}
-mock="window.canchaFirebase={isAdmin:async()=>true,loadState:async()=>("+json.dumps(remote)+"),replaceState:async()=>{},startSync:async()=>{},onAuthStateChanged:fn=>fn({uid:'fake',email:'demo@example.test'}),queueStateSync:()=>{}, startBoard:()=>({listen:()=>{},close:()=>{},start:async()=>{}}),watchClub:(fn)=>{window.testClubListener=fn;fn(null);return ()=>{}},saveClub:async(value)=>{window.testClub=value;window.testClubListener(value)}};window.dispatchEvent(new Event('cancha-firebase-ready'));"
+mock="window.canchaFirebase={isAdmin:async()=>true,loadState:async()=>("+json.dumps(remote)+"),replaceState:async()=>{},startSync:async()=>{},onAuthStateChanged:fn=>fn({uid:'fake',email:'demo@example.test'}),queueStateSync:()=>{},flushForUpdate:async()=>window.testSyncOK!==false, startBoard:()=>({listen:()=>{},close:()=>{},start:async()=>{}}),watchClub:(fn)=>{window.testClubListener=fn;fn(null);return ()=>{}},saveClub:async(value)=>{window.testClub=value;window.testClubListener(value)}};window.dispatchEvent(new Event('cancha-firebase-ready'));"
 with sync_playwright() as p:
   browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
   page=browser.new_page(viewport={'width':1440,'height':900},service_workers='block')
   errors=[];page.on('pageerror',lambda e:(errors.append(str(e)),print('JS ERROR:',e,flush=True)));page.on('dialog',lambda d:d.accept())
+  page.add_init_script('''window.canchaNative={
+    getVersion:()=> '3.4.4',checkForUpdates:()=>window.testUpdater({phase:'ready',version:'3.4.5',percent:100}),
+    updateState:async()=>({phase:'idle',version:'',percent:0}),
+    onUpdateStatus:fn=>window.testUpdater=fn,onPrepareUpdate:fn=>window.testPrepare=fn,
+    installUpdate:()=>window.testInstallRequested=true
+  }''')
   page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
   page.route('**/firebase-cloud.js',lambda r:r.fulfill(content_type='text/javascript',body=mock))
   page.goto(url+'/',wait_until='domcontentloaded')
@@ -62,6 +68,27 @@ with sync_playwright() as p:
       page.locator(f'[data-score-match="{m}"][data-score-set="{k}"][data-score-side="{s}"]').first.fill(str(v))
     page.locator(f'[data-action=save-score][data-id="{m}"]').first.click()
   m=page.evaluate('state.tournament.zones[0].matches[0].id')
+  page.evaluate("testUpdater({phase:'downloading',version:'3.4.5',percent:78})")
+  assert page.locator('#updateProgress').is_visible()
+  page.screenshot(path=str(shots/'cancha-actualizando.png'))
+  score=page.locator(f'[data-score-match="{m}"][data-score-set="0"][data-score-side="a"]')
+  score.fill('6')
+  assert page.evaluate('testPrepare()') is False
+  score.fill('')
+  page.evaluate("testUpdater({phase:'ready',version:'3.4.5',percent:100})")
+  assert page.locator('#installUpdateBtn').is_visible()
+  page.locator('#laterUpdateBtn').click()
+  assert not page.locator('#updatePanel').is_visible()
+  page.locator('#checkUpdatesBtn').click()
+  assert page.locator('#updatePanel').is_visible()
+  page.locator('#installUpdateBtn').click()
+  assert page.evaluate('testInstallRequested') is True
+  page.evaluate('window.testSyncOK=false')
+  assert page.evaluate('testPrepare()') is False
+  page.evaluate('window.testSyncOK=true')
+  assert page.evaluate('testPrepare()') is True
+  page.evaluate("testUpdater({phase:'blocked',version:'3.4.5',percent:100,message:'Prueba finalizada'})")
+  page.locator('#laterUpdateBtn').click()
   fill(m,6,6)
   assert 'tie-break' in page.locator(f'[data-score-feedback="{m}"]').inner_text()
   fill(m,6,6,13,11)

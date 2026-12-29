@@ -141,6 +141,17 @@ function queueStateSync(state) {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(flushState, 650);
 }
+// Espera la confirmación del servidor antes de permitir un reinicio por actualización.
+async function flushForUpdate(){
+  clearTimeout(syncTimer);
+  const deadline=Date.now()+8000;
+  while(pendingState||syncInProgress){
+    if(!auth?.currentUser||Date.now()>=deadline)return false;
+    if(pendingState&&!syncInProgress)void flushState();
+    await new Promise(resolve=>setTimeout(resolve,120));
+  }
+  return !lastSyncError;
+}
 function startSync(onRemoteState) {
   if (stopPlayers) stopPlayers();
   if (stopTournaments) stopTournaments();
@@ -198,7 +209,8 @@ try {
     loadState,
     replaceState,
     startSync,
-    queueStateSync
+    queueStateSync,
+    flushForUpdate
   });
   window.dispatchEvent(new Event('cancha-firebase-ready'));
 } catch (error) {

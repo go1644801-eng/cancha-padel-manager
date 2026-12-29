@@ -1,16 +1,53 @@
-name: Verificar y publicar CANCHA para Windows
+name: Verificar y publicar CANCHA para Windows y web
 
 on:
   pull_request:
     branches: [main]
   push:
-    tags:
-      - "v*"
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: cancha-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Identificar versión sin sobrescribir releases
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./CANCHA-Instalable/package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=false" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then exit 0; fi
+          if info=$(gh release view "v$version" --json isDraft,targetCommitish 2>release-error.log); then
+            if [[ "$(jq -r .isDraft <<< "$info")" == false ]]; then
+              echo "La versión v$version ya está publicada. No se sobrescribe."
+              exit 0
+            fi
+            [[ "$(jq -r .targetCommitish <<< "$info")" == "$GITHUB_SHA" ]] || { echo "::error::Existe un borrador de la versión para otro commit."; exit 1; }
+          elif ! grep -qi 'release not found\|HTTP 404' release-error.log; then
+            cat release-error.log; exit 1
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
   tests:
     runs-on: ubuntu-24.04
     steps:
@@ -18,7 +55,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verificar versión y reglas deportivas
+      - name: Verificar versión, actualizador y reglas deportivas
         working-directory: CANCHA-Instalable
         run: |
           node scripts/verificar.cjs
@@ -44,9 +81,9 @@ jobs:
           path: CANCHA-Instalable/test-screenshots/
           if-no-files-found: ignore
 
-  windows-preview:
-    if: github.event_name == 'pull_request'
-    needs: tests
+  windows-build:
+    if: github.event_name == 'pull_request' || needs.plan.outputs.publish == 'true'
+    needs: [plan, tests]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +93,7 @@ jobs:
       - name: Instalar dependencias
         working-directory: CANCHA-Instalable
         run: npm ci --no-audit --no-fund
-      - name: Crear y verificar instalador de prueba
+      - name: Crear y verificar instalador y metadatos
         working-directory: CANCHA-Instalable
         run: npm run dist:win
       - uses: actions/upload-artifact@v4
@@ -68,10 +105,44 @@ jobs:
             CANCHA-Instalable/release/latest.yml
           if-no-files-found: error
 
-  windows-release:
-    if: github.ref_type == 'tag'
-    needs: tests
-    runs-on: windows-latest
+  hosting:
+    if: github.ref == 'refs/heads/main' && needs.plan.outputs.publish == 'true'
+    needs: [plan, windows-build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verificar que main no cambió
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Autorización temporal de Google Cloud
+        id: google-auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          project_id: cancha-club-bb371
+          workload_identity_provider: projects/351303125664/locations/global/workloadIdentityPools/cancha-github/providers/github-actions
+          service_account: cancha-github-hosting@cancha-club-bb371.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/firebase.hosting
+          access_token_lifetime: 900s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Publicar exclusivamente Hosting y verificar recursos públicos
+        working-directory: CANCHA-Instalable
+        env:
+          CANCHA_HOSTING_TOKEN: ${{ steps.google-auth.outputs.access_token }}
+        run: node scripts/hosting.cjs
+
+  release:
+    if: github.ref == 'refs/heads/main' && needs.plan.outputs.publish == 'true'
+    needs: [plan, windows-build, hosting]
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -79,35 +150,45 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Instalar dependencias
-        working-directory: CANCHA-Instalable
-        run: npm ci --no-audit --no-fund
-      - name: Crear instalador y publicar actualización
-        working-directory: CANCHA-Instalable
-        run: npm run release:win
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  hosting:
-    # Opt-in. Sin credenciales, el flujo sigue publicando solo Windows.
-    if: github.ref_type == 'tag' && vars.CANCHA_HOSTING_AUTO == 'true'
-    needs: windows-release
-    runs-on: ubuntu-24.04
-    environment: hosting-production
-    steps:
-      - uses: actions/checkout@v4
-      - name: Comprobar credencial de Hosting
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "::error::Falta configurar FIREBASE_SERVICE_ACCOUNT en el entorno hosting-production."
-            exit 1
-          fi
-      - name: Actualizar exclusivamente Firebase Hosting
-        uses: FirebaseExtended/action-hosting-deploy@v0
+      - uses: actions/download-artifact@v4
         with:
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          channelId: live
-          projectId: cancha-club-bb371
-          entryPoint: CANCHA-Instalable
+          name: CANCHA-Windows-prueba
+          path: CANCHA-Instalable/release
+      - name: Verificar instalador antes del release
+        working-directory: CANCHA-Instalable
+        run: node scripts/verificar.cjs --archivos
+      - name: Crear el Release completo y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          tag="v$VERSION"
+          file="CANCHA-Padel-Manager-Setup-$VERSION.exe"
+          dir="CANCHA-Instalable/release"
+          # Do not reuse a tag pointing at a different commit.
+          if ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>tag-error.log); then
+            test "$ref" = "$GITHUB_SHA"
+          elif ! grep -qi 'HTTP 404' tag-error.log; then
+            cat tag-error.log; exit 1
+          fi
+          if info=$(gh release view "$tag" --json isDraft,targetCommitish 2>release-error.log); then
+            test "$(jq -r .isDraft <<< "$info")" = true
+            test "$(jq -r .targetCommitish <<< "$info")" = "$GITHUB_SHA"
+            gh release upload "$tag" "$dir/$file" "$dir/$file.blockmap" "$dir/latest.yml" --clobber
+          else
+            grep -qi 'release not found\|HTTP 404' release-error.log || { cat release-error.log; exit 1; }
+            notes=(--generate-notes)
+            if [[ -f "RELEASES/$tag.md" ]]; then notes=(--notes-file "RELEASES/$tag.md"); fi
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "CANCHA $VERSION" "${notes[@]}" "$dir/$file" "$dir/$file.blockmap" "$dir/latest.yml"
+          fi
+          # Confirm all assets exist before exposing the release to auto-updaters.
+          info=$(gh release view "$tag" --json isDraft,assets)
+          jq -e --arg exe "$file" '.isDraft and ([.assets[]|select(.size>0)|.name]|sort)==([$exe,($exe+".blockmap"),"latest.yml"]|sort)' <<< "$info" > /dev/null
+          gh release edit "$tag" --draft=false --latest
+          gh release view "$tag" --json isDraft,url,assets
+          mkdir -p "$RUNNER_TEMP/cancha-release"
+          gh release download "$tag" --pattern latest.yml --dir "$RUNNER_TEMP/cancha-release"
+          cmp "$dir/latest.yml" "$RUNNER_TEMP/cancha-release/latest.yml"

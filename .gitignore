@@ -14,3 +14,4 @@ serviceAccountKey.json
 
 CANCHA-Instalable/test-screenshots/
 __pycache__/
+gha-creds-*.json

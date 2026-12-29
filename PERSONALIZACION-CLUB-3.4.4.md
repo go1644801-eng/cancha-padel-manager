@@ -12,8 +12,8 @@
 
 ## Publicar
 1. Verificá que las reglas de Firestore del proyecto coincidan con las del repositorio antes de actualizarlas. La nueva sección habilita exclusivamente la lectura de `publicBoards/branding` y restringe las escrituras a administradores. Si hay cambios manuales en las reglas de producción, integrá solo la nueva sección en vez de sobrescribirlas.
-2. Si son iguales, ejecutá `Publicar-Identidad-Club.bat` para desplegar Hosting y reglas. Requiere Firebase CLI con sesión del proyecto. No cambia documentos de torneos ni instala una versión nueva.
+2. Hosting se publica automáticamente desde main al aprobar una nueva versión. Si aún falta la sección de reglas de identidad, publicala por separado desde Firebase Console después de verificar las reglas activas. El BAT de identidad despliega tanto Hosting como reglas; no hace falta ejecutarlo en cada actualización.
 3. Comprobá que https://cancha-club-bb371.web.app/pantalla.html muestre 3+1 PADEL y que Configuración del club permita guardar. Recargá con Ctrl+F5 si se conserva la caché.
-4. Para actualizar la PC del club, generá un instalador de prueba con `Crear-Instalador-Windows.bat` (o el artefacto de Actions) e instalalo manualmente encima de la versión anterior. No publiques una etiqueta duplicada: el número de versión sigue siendo 3.4.4.
+4. Para actualizar la PC del club, usá Buscar actualizaciones una vez publicada la Release oficial. Si tenés una compilación de prueba 3.4.4, instalá la versión oficial manualmente encima.
 
-El actualizador automático no detectará una versión con el mismo número ya instalado; no se ha creado otra Release.
+El actualizador automático no detecta una versión con el mismo número ya instalado.

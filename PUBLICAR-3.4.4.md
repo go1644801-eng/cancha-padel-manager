@@ -24,12 +24,21 @@ Exportá una copia de seguridad desde la versión instalada. Terminá o archivá
 - El instalador real usa la base del club, incluso para torneos llamados “prueba”. No crear ni borrar un torneo ficticio allí sin hacer un respaldo y coordinar con el club. El BAT web local puede seguir rechazado por las restricciones del proyecto Firebase; no quitarlas como solución.
 - Probar en una PC Windows: instalar encima de 3.4.3, iniciar sesión, comprobar padrón e historial, crear un torneo de prueba cuando corresponda, cargar resultados, corregirlos, revisar HDMI y la pantalla en navegador. Verificar específicamente el TV Box.
 
-## Publicación
+## Actualización del programa
 
-1. Confirmar las pruebas del instalador. Integrar la rama aprobada en main.
-2. Crear la etiqueta nueva **v3.4.4** sobre el commit probado. El flujo de GitHub Actions verifica, compila y publica el instalador y metadatos de actualización.
-3. El flujo de Hosting es opcional. Si querés eliminar el paso manual, configurá una credencial de servicio con permisos de despliegue de Hosting para el proyecto, como secreto **FIREBASE_SERVICE_ACCOUNT** en el entorno de GitHub **hosting-production**. Activá la variable de repositorio **CANCHA_HOSTING_AUTO=true**. Configurá protección/aprobación del entorno cuando esté disponible. Nunca subas el JSON de la credencial al repositorio ni lo compartas en el chat.
-4. En adelante, una etiqueta de versión que pase las pruebas y publique Windows actualizará solamente Hosting (sin tocar reglas de Firestore). Con la variable desactivada o sin configurar, continuá usando Publicar-Pantalla-Web.bat como antes.
-5. Verificá Releases, Actions y el enlace habitual de la pantalla. La grilla nueva sigue usando el esquema público 1 y el mismo enlace. Si falla Hosting, revisá el trabajo correspondiente; el instalador no se publica otra vez.
+La versión instalada busca actualizaciones al iniciar y cada cuatro horas. Descarga sin interrumpir el trabajo. El panel inferior de la barra lateral muestra el progreso y, al terminar, permite reiniciar ahora o posponer la instalación hasta cerrar CANCHA.
 
-[Integración oficial de GitHub con Firebase Hosting](https://firebase.google.com/docs/hosting/github-integration?hl=es-419).
+Antes de instalar, se comprueba que no haya marcadores sin guardar ni cuadros de diálogo abiertos, que Firebase haya confirmado las escrituras pendientes y que se pueda conservar un respaldo local. Si no se cumple, se pospone la instalación. El usuario puede reintentar o cerrar nuevamente sin actualizar. No hay reinicio automático durante el torneo.
+La primera actualización desde 3.4.3 utiliza el actualizador anterior. Una compilación de prueba 3.4.4 instalada debe reemplazarse con el instalador oficial, porque ambos tienen el mismo número.
+
+## Publicación automática (Windows y Hosting)
+
+1. Aumentar la versión en los manifiestos y sus archivos de bloqueo, probar los cambios en una rama y abrir un pull request. Actions verifica el código, prueba un torneo ficticio y compila un instalador de prueba.
+2. Integrar el cambio aprobado en main. El flujo comprueba si la versión ya está publicada; nunca reemplaza una Release publicada. Cuando es una versión nueva, compila el instalador y verifica sus metadatos.
+3. El trabajo de Hosting usa la federación de identidades de Google Cloud, por medio de la cuenta de servicio cancha-github-hosting. La política del proveedor cancha-github/github-actions solo admite el repositorio CANCHA y la rama main. No se necesita una clave privada ni un secreto de GitHub. Solo se solicita el alcance OAuth de Hosting.
+4. El flujo prepara, carga y finaliza los archivos estáticos versionados de CANCHA-Instalable/app mediante la API oficial de Hosting. Comprueba los archivos públicos desplegados antes de publicar la Release de Windows. No toca documentos, reglas de Firestore ni autenticación. Si la autorización falla, se detiene antes de publicar Windows.
+5. Actions crea una Release en borrador con el instalador, latest.yml y .blockmap, verifica los archivos y la publica con su etiqueta. En caso de un fallo, revisar Actions y reintentar la ejecución correspondiente; nunca reutilizar una etiqueta para otro commit.
+
+Si todavía no están desplegadas las reglas de personalización de la identidad, el nombre y logo predeterminados funcionan, pero guardar cambios desde Configuración del club puede requerir publicar esa sección de reglas por separado. Consultá [Personalización del club](PERSONALIZACION-CLUB-3.4.4.md).
+
+[Documentación oficial de despliegue de Hosting mediante API](https://firebase.google.com/docs/hosting/api-deploy).

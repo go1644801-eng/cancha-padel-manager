@@ -15,6 +15,15 @@ contextBridge.exposeInMainWorld('canchaNative', Object.freeze({
   checkForUpdates() {
     ipcRenderer.send('cancha-check-updates');
   },
+  updateState(){return ipcRenderer.invoke('cancha-update-state');},
+  installUpdate(){ipcRenderer.send('cancha-update-install');},
+  onUpdateStatus(callback){ipcRenderer.on('cancha-update-status',(_event,value)=>callback(value));},
+  onPrepareUpdate(callback){
+    ipcRenderer.on('cancha-update-prepare',async(_event,id)=>{
+      let ok=false;try{ok=(await callback())===true}catch{}
+      ipcRenderer.send('cancha-update-prepared',id,ok);
+    });
+  },
   getVersion() {
     return ipcRenderer.sendSync('cancha-app-version');
   }
