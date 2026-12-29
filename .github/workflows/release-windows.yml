@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -92,7 +92,7 @@ jobs:
     # Opt-in. Sin credenciales, el flujo sigue publicando solo Windows.
     if: github.ref_type == 'tag' && vars.CANCHA_HOSTING_AUTO == 'true'
     needs: windows-release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: hosting-production
     steps:
       - uses: actions/checkout@v4
