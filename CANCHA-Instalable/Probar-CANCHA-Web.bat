@@ -9,4 +9,4 @@ if errorlevel 1 (
   exit /b 1
 )
 start "CANCHA" http://localhost:8765/
-py -m http.server 8765
+py -m http.server 8765 --bind 127.0.0.1

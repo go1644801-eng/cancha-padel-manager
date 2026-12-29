@@ -1,34 +1,14 @@
-const CACHE_NAME = 'cancha-padel-manager-v3-4';
-const APP_ASSETS = [
-  './',
-  './index.html',
-  './firebase-cloud.js',
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png'
-];
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_ASSETS)).then(() => self.skipWaiting()));
+const CACHE_NAME='cancha-padel-manager-v3-4-3-tv1';
+const paths=['./','index.html','pantalla.html','pantalla.css','pantalla.js','compartir.css','compartir.js','conexion-tv.js','publicacion.js','firebase-cloud.js','grilla.js','qr-tv.svg','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(paths)).then(()=>self.skipWaiting()));
 });
-self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('cancha-padel-manager-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
-      return response;
-    }).catch(() => caches.match('./index.html')));
-    return;
-  }
-  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
-    const copy = response.clone();
-    caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-    return response;
-  })));
+self.addEventListener('fetch',e=>{
+  const req=e.request,u=new URL(req.url);
+  if(req.method!=='GET'||u.origin!==location.origin)return;
+  if(!paths.some(path=>new URL(path,self.registration.scope).pathname===u.pathname))return;
+  e.respondWith(fetch(req).catch(async()=> (await caches.open(CACHE_NAME)).match(req,{ignoreSearch:true})));
 });

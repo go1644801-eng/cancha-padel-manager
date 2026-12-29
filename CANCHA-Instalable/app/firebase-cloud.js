@@ -14,6 +14,7 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
+  runTransaction, serverTimestamp,
   writeBatch
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
@@ -29,6 +30,7 @@ const firebaseConfig = {
 
 let db;
 let auth;
+let publication=null;
 let playerCache = new Map();
 let tournamentCache = new Map();
 let stopPlayers = null;
@@ -176,7 +178,13 @@ try {
 
   window.canchaFirebase = Object.freeze({
     signIn(email, password) { return signInWithEmailAndPassword(auth, email, password); },
-    signOut() { if (stopPlayers) stopPlayers(); if (stopTournaments) stopTournaments(); return signOut(auth); },
+    startBoard(){
+      publication?.close();
+      publication=window.createPublication({db,doc,runTransaction,serverTimestamp,onSnapshot,project:window.canchaBoard});
+      publication.listen();
+      return publication;
+    },
+    signOut() { publication?.close(); if (stopPlayers) stopPlayers(); if (stopTournaments) stopTournaments(); return signOut(auth); },
     onAuthStateChanged(callback) { return onAuthStateChanged(auth, callback); },
     isAdmin,
     loadState,

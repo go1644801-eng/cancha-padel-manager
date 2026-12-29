@@ -23,7 +23,7 @@ echo Se descargaran Electron y las herramientas necesarias la primera vez.
 echo.
 if not exist node_modules (
   echo Instalando dependencias...
-  call npm install
+  call npm ci --no-audit --no-fund
   if errorlevel 1 goto error
 )
 echo.

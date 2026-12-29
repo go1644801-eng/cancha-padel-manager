@@ -6,6 +6,7 @@ const { autoUpdater } = require('electron-updater');
 app.setAppUserModelId('com.cancha.padelmanager');
 
 let mainWindow = null;
+let closeDisplay = () => {};
 let updateCheckInProgress = false;
 let manualUpdateCheck = false;
 let updatePollTimer = null;
@@ -79,7 +80,9 @@ function createWindow() {
     if (url.startsWith('https://') || url.startsWith('http://')) shell.openExternal(url);
     return { action: 'deny' };
   });
-  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.webContents.on('did-start-loading', closeDisplay);
+  mainWindow.webContents.on('render-process-gone', closeDisplay);
+  mainWindow.on('closed', () => { closeDisplay(); mainWindow = null; });
 }
 
 function showUpdateDialog(options) {
@@ -188,6 +191,7 @@ async function checkForUpdates(manual = false) {
 }
 
 app.whenReady().then(() => {
+  closeDisplay = require('./pantalla.cjs')(() => mainWindow);
   configureAutoUpdater();
   createWindow();
   if (app.isPackaged) {

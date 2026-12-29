@@ -61,6 +61,7 @@
 @media(max-width:520px){.cloud-card{padding:23px 19px}.cloud-card h1{font-size:20px}}
 
 </style>
+<link rel="stylesheet" href="./compartir.css">
 </head>
 <body>
 
@@ -92,12 +93,12 @@
     </nav>
     <div class="sidebar-spacer"></div>
     <div class="sidebar-note"><strong>CANCHA Club conectado.</strong>El padrón, los torneos y los resultados se sincronizan con la nube en los dispositivos autorizados.</div>
-    <div class="sidebar-footer"><button class="btn btn-small update-app-btn" id="checkUpdatesBtn" type="button" hidden>↻ Buscar actualizaciones</button><div id="appVersionLabel">CANCHA MANAGER · VERSIÓN 3.4.0</div></div>
+    <div class="sidebar-footer"><button class="btn btn-small update-app-btn" id="checkUpdatesBtn" type="button" hidden>↻ Buscar actualizaciones</button><div id="appVersionLabel">CANCHA MANAGER · VERSIÓN 3.4.3</div></div>
   </aside>
   <main class="main">
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:12px"><button class="btn btn-light mobile-menu" id="mobileMenu">☰</button><div class="crumb">CANCHA <span style="color:#c6ced9;margin:0 7px">/</span> <strong id="crumbName">Resumen</strong></div></div>
-      <div class="top-actions"><div class="save-indicator" id="cloudStatusIndicator"><span class="save-dot" id="cloudStatusDot"></span><span id="cloudStatusText">Conectando a la nube…</span></div><span class="cloud-account" id="cloudAccountLabel" hidden></span><button class="btn btn-light btn-small" id="cloudSignOutBtn" type="button" hidden>Cerrar sesión</button><button class="btn btn-accent btn-small" id="installAppBtn" type="button" hidden>＋ Instalar app</button><button class="btn btn-light btn-small" data-action="export">↓ Exportar</button><button class="btn btn-light btn-small" data-action="import">↑ Importar</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+      <div class="top-actions"><div class="save-indicator" id="cloudStatusIndicator"><span class="save-dot" id="cloudStatusDot"></span><span id="cloudStatusText">Conectando a la nube…</span></div><span class="cloud-account" id="cloudAccountLabel" hidden></span><button class="btn btn-light btn-small" id="cloudSignOutBtn" type="button" hidden>Cerrar sesión</button><button class="btn btn-accent btn-small" id="installAppBtn" type="button" hidden>＋ Instalar app</button><button class="btn btn-accent btn-small" id="shareBoardBtn" type="button">▣ Compartir grilla</button><button class="btn btn-light btn-small" data-action="export">↓ Exportar</button><button class="btn btn-light btn-small" data-action="import">↑ Importar</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
     </header>
     <div class="content">
       <section class="view active" id="view-overview">
@@ -240,6 +241,7 @@ function loadState(){
 let cloudReady=false;
 let applyingCloudState=false;
 function saveLocalOnly(){storageSet(STORAGE_KEY,JSON.stringify(state));}
+
 function save(){
   saveLocalOnly();
   if(cloudReady&&!applyingCloudState&&window.canchaFirebase&&typeof window.canchaFirebase.queueStateSync==='function'){
@@ -357,7 +359,7 @@ function refreshBracket(){
 }
 function findMatch(id){if(!state.tournament)return null;for(const z of state.tournament.zones){const m=z.matches.find(x=>x.id===id);if(m)return m}for(const r of state.tournament.bracket?.rounds||[]){const m=r.matches.find(x=>x.id===id);if(m)return m}return null}
 function formatScore(m){const s=(m.sets||[]).map(x=>`${x.a}-${x.b}`).join(' · ');return s+(m.superTieBreak?` · STB ${m.superTieBreak.a}-${m.superTieBreak.b}`:'')}
-function render(){renderOverview();renderPlayers();renderZones();renderPlayoffs();}
+function render(){renderOverview();renderPlayers();renderZones();renderPlayoffs();window.boardShare?.refresh();}
 function renderOverview(){
   const t=state.tournament;const playerCount=state.players.length;const pairCount=t?t.teams.length:0;const matches=t?allZoneMatches().length:0;const done=t?zoneMatchesDone():0;const knockout=t?.bracket?.rounds.flatMap(r=>r.matches)||[];const knockoutDone=knockout.filter(m=>m.status==='completed'||m.status==='bye').length;
   document.getElementById('welcomeBanner').innerHTML=t?`<div class="welcome-tag">TORNEO ACTIVO</div><h2>${esc(t.name)}</h2><p>${esc(t.category||'')} · ${esc(t.modality||'')} · ${t.teams.length} parejas distribuidas en ${t.zones.length} ${t.zones.length===1?'zona':'zonas'}. Las parejas pertenecen únicamente a este evento; el padrón y las estadísticas son individuales.</p><div class="welcome-actions"><button class="btn btn-accent" data-view="${t.bracket?'playoffs':'zones'}">${t.bracket?'Ver eliminatorias':'Ir a las zonas'} →</button><button class="btn btn-light" data-view="players">Ver jugadores</button></div>`:`<div class="welcome-tag">BIENVENIDO A CANCHA</div><h2>Tu próximo torneo empieza acá.</h2><p>Primero cargá el padrón individual. Al tocar “Nuevo torneo” elegís categoría y modalidad, y armás las parejas que participan en ese evento. No se reutilizan automáticamente.</p><div class="welcome-actions"><button class="btn btn-accent" data-action="new-tournament">＋ Nuevo torneo</button><button class="btn btn-light" data-view="players">Gestionar jugadores</button></div>`;
@@ -703,6 +705,7 @@ async function activateCloudForUser(user){
       showToast('CANCHA recibió cambios desde otro dispositivo.');
     });
     cloudReady=true;
+    window.boardShare?.login();
     document.getElementById('cloudGate').hidden=true;
     document.getElementById('cloudSignOutBtn').hidden=false;
     document.getElementById('cloudAccountLabel').hidden=false;
@@ -730,9 +733,9 @@ window.addEventListener('cancha-firebase-ready',()=>{
     catch(error){setCloudGateMessage(friendlyCloudError(error),'error');}
     finally{button.disabled=false;button.textContent='Ingresar a CANCHA →';}
   });
-  document.getElementById('cloudSignOutBtn').addEventListener('click',async()=>{if(confirm('¿Cerrar la sesión de CANCHA en este dispositivo?')){cloudReady=false;await cloud.signOut();}});
+  document.getElementById('cloudSignOutBtn').addEventListener('click',async()=>{if(confirm('¿Cerrar la sesión de CANCHA en este dispositivo?')){cloudReady=false;window.boardShare?.logout();await cloud.signOut();}});
   cloud.onAuthStateChanged(user=>{
-    if(!user){cloudReady=false;document.getElementById('cloudGate').hidden=false;document.getElementById('cloudSignOutBtn').hidden=true;document.getElementById('cloudAccountLabel').hidden=true;setCloudStatus('Sin sesión','error');setCloudGateMessage(cloudAccessDeniedMessage||'Ingresá con la cuenta autorizada del club.',cloudAccessDeniedMessage?'error':'info');cloudAccessDeniedMessage='';cloudAuthHandledUser=null;return;}
+    if(!user){cloudReady=false;window.boardShare?.logout();document.getElementById('cloudGate').hidden=false;document.getElementById('cloudSignOutBtn').hidden=true;document.getElementById('cloudAccountLabel').hidden=true;setCloudStatus('Sin sesión','error');setCloudGateMessage(cloudAccessDeniedMessage||'Ingresá con la cuenta autorizada del club.',cloudAccessDeniedMessage?'error':'info');cloudAccessDeniedMessage='';cloudAuthHandledUser=null;return;}
     if(cloudAuthHandledUser===user.uid)return;
     cloudAuthHandledUser=user.uid;
     activateCloudForUser(user);
@@ -750,6 +753,42 @@ window.addEventListener('cancha-firebase-error',event=>{
 });
 
 </script>
+<dialog id="shareBoardDialog" aria-labelledby="shareHeading">
+  <div class="actions" style="justify-content:space-between">
+    <h2 id="shareHeading">Compartir grilla</h2>
+    <button id="closeBoardDialog" class="btn btn-light">Cerrar</button>
+  </div>
+  <p id="shareTitle"></p>
+  <section>
+    <h3>TV conectada a la PC</h3>
+    <p>Abrí la grilla en otra ventana. Si Windows detecta la TV como pantalla extendida, la aplicación de escritorio la usa directamente.</p>
+    <div class="actions">
+      <button class="btn btn-accent" id="openLocal">Abrir pantalla HDMI</button>
+      <button class="btn btn-light" id="stopLocal" hidden>Cerrar pantalla</button>
+    </div>
+  </section>
+  <section>
+    <h3 id="shareState">Pantalla pública del club</h3>
+    <p>Para TV Box y celulares. Cualquier persona con el enlace fijo del club podrá ver el torneo, las parejas y los resultados que publiques ahora y en el futuro. Podés detener la publicación en cualquier momento.</p>
+    <button class="btn btn-primary" id="publish">Publicar grilla en internet</button>
+    <div id="publicActions" hidden>
+      <input id="publicBoardUrl" readonly aria-label="Enlace de la pantalla del club">
+      <div class="links">
+        <img src="./qr-tv.svg" alt="Código QR de la pantalla pública del club">
+        <div class="actions">
+          <button class="btn btn-primary" id="copyBoardLink">Copiar enlace</button>
+          <button class="btn btn-light" id="openBoardLink">Abrir enlace</button>
+          <button class="btn btn-light" id="shareBoardWhatsApp">WhatsApp</button>
+          <button class="btn btn-light" id="unpublish">Detener publicación</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p id="shareBoardStatus" role="status"></p>
+  <p id="shareBoardError" role="alert"></p>
+</dialog>
+<script src="./grilla.js"></script>
+<script src="./publicacion.js"></script>
+<script src="./compartir.js"></script>
 <script type="module" src="./firebase-cloud.js"></script>
-</body>
-</html>
+</body></html>

@@ -15,6 +15,29 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    // Vista pública de solo lectura. El documento contiene únicamente resultados del torneo.
+    match /publicBoards/{boardId} {
+      function editor() {
+        return boardId == 'current' && isAdmin()
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
+      }
+      allow get: if boardId == 'current' &&
+        (resource == null || resource.data.get('schema', 0) == 1 || editor());
+      allow list: if false;
+      allow delete: if editor();
+      allow create, update: if editor()
+        && request.resource.data.keys().hasOnly(['active','schema','key','session','board','updatedAt'])
+        && request.resource.data.active == true
+        && request.resource.data.schema == 1
+        && request.resource.data.key is string && request.resource.data.session is string
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.board.keys().hasOnly(['name','category','modality','zones','rounds'])
+        && request.resource.data.board.name is string
+        && request.resource.data.board.category is string
+        && request.resource.data.board.modality is string
+        && request.resource.data.board.zones is list && request.resource.data.board.rounds is list;
+    }
+
     // Padrón e historial compartidos: solo usuarios incluidos en admins pueden leer o modificar.
     match /players/{playerId} {
       allow read, create, update, delete: if isAdmin();

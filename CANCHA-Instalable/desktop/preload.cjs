@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('canchaNative', Object.freeze({
+  openDisplay(frame) { return ipcRenderer.invoke('cancha-screen-open',frame); },
+  displayFrame(frame) { ipcRenderer.send('cancha-screen-update',frame); },
   get(key) {
     return ipcRenderer.sendSync('cancha-store-get', key);
   },

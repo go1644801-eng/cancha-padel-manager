@@ -1,0 +1,20 @@
+.topbar{height:auto;min-height:76px;gap:10px;padding-top:10px;padding-bottom:10px}
+.top-actions{min-width:0;flex-wrap:wrap;justify-content:flex-end}
+.top-actions .btn{white-space:nowrap}
+.top-actions [hidden],#shareBoardDialog [hidden]{display:none!important}
+#shareBoardDialog{border:0;border-radius:19px;padding:24px;width:min(565px,94vw);max-height:92vh;color:var(--ink);box-shadow:0 20px 70px #0004}
+#shareBoardDialog::backdrop{background:#091321a8}
+#shareBoardDialog h2{font-size:21px;letter-spacing:-.03em;margin:0}
+#shareBoardDialog h3{font-size:16px;margin:0}
+#shareBoardDialog p{line-height:1.5;font-size:14px;color:#526078;margin:6px 0 12px}
+#shareBoardDialog section{border-top:1px solid var(--line);padding:15px 0}
+#shareBoardDialog .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#shareBoardDialog .btn{padding:10px 13px;font-size:13px}
+#shareBoardDialog #shareBoardStatus{color:#146c55;margin:0}
+#shareBoardDialog #shareBoardError{color:#a7313a;margin:0 0 5px}
+#publicBoardUrl{width:100%;box-sizing:border-box;padding:10px;border:1px solid #d9e1e9;border-radius:9px;font-size:13px;margin-bottom:10px}
+#publicActions .links{display:flex;align-items:center;gap:8px}
+#publicActions img{width:min(135px,30vw)}
+#unpublish{color:#a7313a}
+@media(max-width:1250px){.topbar .cloud-account{display:none}.top-actions{gap:6px}}
+@media(max-width:900px){.topbar{flex-wrap:wrap}.top-actions{justify-content:flex-start}.top-actions .btn{font-size:11px;padding:7px 9px}.save-indicator{width:100%}}
