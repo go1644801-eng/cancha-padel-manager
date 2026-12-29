@@ -24,9 +24,9 @@ function viewer(mode){
     querySelector(selector){return selector==='.award-screen'&&this.innerHTML.includes('class="award-screen"')?{}:null}
   }]));
   const get=id=>elements[id];
-  let local,script,request;
+  let local,script,request,brandingRequest;
   class XHR{
-    open(method,url){assert.equal(method,'GET');assert.match(url,/documents\/publicBoards\/current\?/);request=this}
+    open(method,url){assert.equal(method,'GET');assert.match(url,/documents\/publicBoards\/(current|branding)\?/);if(url.includes('/branding?'))brandingRequest=this;else request=this}
     send(){} abort(){}
   }
   const env={document:{getElementById:get,querySelectorAll:()=>[],addEventListener(){},
@@ -36,10 +36,20 @@ function viewer(mode){
   if(mode==='hdmi')env.canchaDisplay={watch(fn){local=fn}};
   env.window=env;
   vm.createContext(env);
+  vm.runInContext(read('club-brand.js'),env);
   vm.runInContext(read('pantalla.js'),env);
   vm.runInContext(read('conexion-tv.js'),env);
   if(mode!=='hdmi'){assert.equal(script.src,'conexion-tv-sdk.js');if(mode==='rest')script.onerror();}
-  return {get,send(data){
+  return {get,brand(value){
+    if(mode==='hdmi')local({...board,clubBrand:value});
+    else if(mode==='sdk')env.canchaTVBridge.onBrand(value);
+    else{
+      assert.ok(brandingRequest);
+      brandingRequest.status=200;
+      brandingRequest.responseText=JSON.stringify({fields:firestoreValue(value).mapValue.fields});
+      brandingRequest.onload();
+    }
+  },send(data){
     if(mode==='hdmi')local(data&&data.active?data.board:null);
     else if(mode==='sdk')env.canchaTVBridge.onData(data);
     else {
@@ -83,8 +93,43 @@ test('El despliegue incluye todos los recursos de la pantalla compartida y cambi
   assert.match(html,/id="awardToggle" hidden>Ver cuadro/);
   assert.match(read('pantalla.css'),/\.gold-award|\.metal-cup/);
   const sw=read('sw.js');
-  assert.match(sw,/cancha-padel-manager-v3-4-4-tv2/);
-  for(const file of ['pantalla.html','pantalla.js','pantalla.css','conexion-tv.js','conexion-tv-sdk.js']){
+  assert.match(sw,/cancha-padel-manager-v3-4-4-tv3/);
+  for(const file of ['pantalla.html','pantalla.js','pantalla.css','conexion-tv.js','conexion-tv-sdk.js','club-brand.js','club-settings.js','club-settings.css','icons/club-3mas1.png']){
     assert.ok(read(file).length);assert.ok(sw.includes("'"+file+"'"),file);
   }
+});
+
+for(const mode of ['hdmi','sdk','rest']){
+  test('Identidad personalizada sin interrumpir premiación: '+mode,()=>{
+    const v=viewer(mode);
+    v.send(publication);
+    v.brand({name:'Mi Club',logo:'none'});
+    assert.equal(v.get('clubBrandName').textContent,'Mi Club');
+    assert.equal(v.get('clubLogo').hidden,true);
+    assert.match(v.get('board').innerHTML,/gold-award/);
+  });
+}
+test('El organizador está junto al torneo y se oculta si no está cargado',()=>{
+  const v=viewer('sdk'),organized=structuredClone(board);
+  organized.rounds[0].organizer='Guillermo';
+  v.send({...publication,board:organized});
+  assert.equal(v.get('organizer').textContent,'Organiza: Guillermo');
+  assert.equal(v.get('organizer').hidden,false);
+  assert.equal(v.get('category').textContent,'8va   ·   Mixto');
+  v.send(publication);
+  assert.equal(v.get('organizer').hidden,true);
+});
+test('Marca original, logo personalizado y validación de origen',()=>{
+  const v=viewer('sdk');
+  v.brand({name:'CANCHA',logo:'cancha'});
+  assert.equal(v.get('canchaLogo').hidden,false);
+  assert.equal(v.get('clubLogo').hidden,true);
+  v.brand({name:'Prueba',logo:'data:image/png;base64,AAAA'});
+  assert.equal(v.get('clubLogo').hidden,false);
+  assert.equal(v.get('clubLogo').src,'data:image/png;base64,AAAA');
+  v.brand({name:'Malicioso',logo:'javascript:alert(1)'});
+  assert.equal(v.get('clubBrandName').textContent,'3+1 PADEL');
+  assert.match(v.get('clubLogo').src,/icons\/club-3mas1.png/);
+  v.brand(null);
+  assert.equal(v.get('clubBrandName').textContent,'3+1 PADEL');
 });

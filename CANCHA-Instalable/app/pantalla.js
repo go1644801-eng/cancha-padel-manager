@@ -2,6 +2,15 @@
   'use strict';
   var $=function(id){return document.getElementById(id)};
   var esc=function(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var C=window.CanchaClub,defaultLogo=$('clubLogo')&&$('clubLogo').getAttribute?$('clubLogo').getAttribute('src'):null;
+  function brand(value){
+    if(!C||!$('clubBrandName'))return;
+    var b=C.normalize(value),src=C.source(b.logo,defaultLogo),logo=$('clubLogo'),icon=$('canchaLogo');
+    $('clubBrandName').textContent=b.name;
+    logo.hidden=!src;icon.hidden=b.logo!=='cancha';
+    if(src){if(logo.src!==src&&(!logo.getAttribute||logo.getAttribute('src')!==src))logo.src=src}
+    else if(logo.removeAttribute)logo.removeAttribute('src');
+  }
   var pages=[],page=0,paused=false,activeMode='',timer,board,awardKey='';
   function matchup(m,index,final){
     function side(key){
@@ -51,10 +60,15 @@
   function cycle(){clearInterval(timer);if(pages.length>1&&!paused)timer=setInterval(function(){move(1)},12000)}
   function move(step){if(!pages.length)return;page=(page+step+pages.length)%pages.length;paint()}
   function show(data,emptyMessage){
-    board=data;emptyMessage=emptyMessage||'Todavía no hay una grilla publicada.';
+    board=data;if(board&&board.clubBrand)brand(board.clubBrand);emptyMessage=emptyMessage||'Todavía no hay una grilla publicada.';
     $('title').textContent=board?board.name:'Grilla del torneo';
     var organizer=board&&((board.zones||[])[0]||(board.rounds||[])[0]);
-    $('category').textContent=board?[board.category,board.modality,organizer&&organizer.organizer?'Organiza '+organizer.organizer:''].filter(Boolean).join('   ·   '):'';
+    $('category').textContent=board?[board.category,board.modality].filter(Boolean).join('   ·   '):'';
+    if($('organizer')){
+      var person=organizer&&organizer.organizer?String(organizer.organizer).trim():'';
+      $('organizer').textContent=person?'Organiza: '+person:'';
+      $('organizer').hidden=!person;
+    }
     pages=[];
     if(board){
       var rounds=board.rounds||[],zones=board.zones||[];
@@ -92,5 +106,5 @@
     }catch(e){$('fullscreen').textContent='Usá F11 o el menú del navegador'}
   };
   document.addEventListener('fullscreenchange',function(){$('fullscreen').querySelector('span').textContent=document.fullscreenElement?'Salir':'Pantalla completa'});
-  addEventListener('resize',fit);window.screenBoard={show:show,connection:connection};
+  addEventListener('resize',fit);window.screenBoard={show:show,connection:connection,brand:brand};
 })();

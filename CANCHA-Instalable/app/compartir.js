@@ -26,11 +26,16 @@
     localId=null;local=false;
     ui();
   }
+  function localFrame(t){
+    const frame=window.canchaBoard(t);
+    if(frame&&window.clubSettings)frame.clubBrand=window.clubSettings.get();
+    return frame;
+  }
   function refresh(){
     ui();
     if(!local)return;
     if(!cloudReady||!state.tournament||state.tournament.id!==localId)return closeLocal();
-    const value=window.canchaBoard(state.tournament);
+    const value=localFrame(state.tournament);
     if(channel)channel.postMessage({type:'frame',value});
     else native?.displayFrame?.(value);
   }
@@ -65,7 +70,7 @@
     try{
       localId=t.id;local=true;
       if(native?.openDisplay){
-        const second=await native.openDisplay(window.canchaBoard(t));
+        const second=await native.openDisplay(localFrame(t));
         notify(second?'Grilla abierta en la segunda pantalla.':'Vista previa abierta. Para usar otra pantalla, elegí Win + P → Ampliar y volvé a abrirla.');
       }else{
         if(!window.BroadcastChannel)throw Error();

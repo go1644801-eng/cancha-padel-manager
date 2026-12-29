@@ -93,3 +93,19 @@ button:disabled{opacity:.45}
 @media(max-height:600px) and (min-width:700px){.award-screen{gap:8px;padding:4px}.award-screen h2{font-size:34px}.award-item{padding:8px 16px}.metal-cup{width:78px;height:84px;flex-basis:78px}.award-item strong{font-size:36px}.silver-award strong{font-size:26px}}
 /* Fallback de distribución si el navegador no ofrece CSS Grid. */
 @supports not (display:grid){#board{display:flex;flex-wrap:wrap;align-items:center}.round{flex:1;min-width:200px}.sheet{width:100%}.list{display:flex;flex-wrap:wrap}.list .match{width:47%;margin:1%}}
+
+/* Identidad del club: el encabezado es compartido por HDMI y navegador. */
+.brand{flex:0 1 auto;min-width:0;font-style:normal;letter-spacing:-.025em;color:#f4d885;font-size:2vw;font-size:clamp(16px,2vw,34px);font-weight:850;gap:10px}
+.club-logo{width:4.9vw;height:9vh;max-width:100px;max-height:95px;min-width:40px;min-height:40px;object-fit:contain;flex:none}
+#clubBrandName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:23vw}
+.brand svg{flex:none}
+.heading{flex:1;min-width:0}
+.title-line{display:flex;align-items:baseline;gap:.5em 1em;flex-wrap:wrap;min-width:0}
+.title-line h1{max-width:100%}
+#organizer{color:#e8c976;font-size:1.05vw;font-size:clamp(12px,1.15vw,19px);font-weight:650;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.footer-info{min-width:0;display:flex;flex-direction:column;gap:3px}
+.powered-by{display:block;color:#8296ab;font-weight:600;font-size:10px;font-size:clamp(9px,.8vw,14px);letter-spacing:.02em;white-space:nowrap}
+@media(max-aspect-ratio:11/10),(max-width:640px) and (orientation:portrait){
+ .brand{font-size:19px;gap:8px}.club-logo{width:52px;height:52px;min-width:0;min-height:0}
+ #clubBrandName{max-width:50vw}.heading{flex:0 0 100%}.title-line{gap:6px}#organizer{font-size:13px}.footer-info{width:100%}
+}

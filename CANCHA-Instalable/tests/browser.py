@@ -10,7 +10,7 @@ url=f'http://127.0.0.1:{server.server_port}'
 shots=Path(os.environ.get('CANCHA_SCREENSHOTS','test-screenshots'));shots.mkdir(exist_ok=True)
 players=[{'id':'p'+str(i),'name':'Jugador '+str(i),'gender':'M' if i%2==0 else 'F','category':'8va','active':True} for i in range(16)]
 remote={'players':players,'history':[],'tournament':None,'hasData':True}
-mock="window.canchaFirebase={isAdmin:async()=>true,loadState:async()=>("+json.dumps(remote)+"),replaceState:async()=>{},startSync:async()=>{},onAuthStateChanged:fn=>fn({uid:'fake',email:'demo@example.test'}),queueStateSync:()=>{}, startBoard:()=>({listen:()=>{},close:()=>{},start:async()=>{}})};window.dispatchEvent(new Event('cancha-firebase-ready'));"
+mock="window.canchaFirebase={isAdmin:async()=>true,loadState:async()=>("+json.dumps(remote)+"),replaceState:async()=>{},startSync:async()=>{},onAuthStateChanged:fn=>fn({uid:'fake',email:'demo@example.test'}),queueStateSync:()=>{}, startBoard:()=>({listen:()=>{},close:()=>{},start:async()=>{}}),watchClub:(fn)=>{window.testClubListener=fn;fn(null);return ()=>{}},saveClub:async(value)=>{window.testClub=value;window.testClubListener(value)}};window.dispatchEvent(new Event('cancha-firebase-ready'));"
 with sync_playwright() as p:
   browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
   page=browser.new_page(viewport={'width':1440,'height':900},service_workers='block')
@@ -23,6 +23,22 @@ with sync_playwright() as p:
   except Exception:
     print('Mensaje de acceso:',page.locator('#cloudGateMessage').inner_text(),flush=True)
     page.screenshot(path=str(shots/'error-acceso.png'));raise
+  page.locator('#clubSettingsBtn').click()
+  assert page.locator('#clubName').input_value()=='3+1 PADEL'
+  page.locator('#clubName').fill('Club de prueba')
+  page.locator('#clubLogoFile').set_input_files(str(root/'app'/'icons'/'club-3mas1.png'))
+  page.wait_for_function("!document.getElementById('clubSettingsSave').disabled")
+  assert page.locator('#clubPreviewName').inner_text()=='Club de prueba'
+  page.locator('#clubSettingsSave').click()
+  page.wait_for_function("window.testClub?.name==='Club de prueba'")
+  assert page.evaluate("window.testClub.logo.startsWith('data:image/png;base64,')")
+  page.locator('#clubUseCancha').click()
+  page.locator('#clubSettingsSave').click()
+  page.wait_for_function("window.testClub?.logo==='cancha'")
+  page.locator('#clubUseDefault').click()
+  page.locator('#clubSettingsSave').click()
+  page.wait_for_function("window.testClub?.logo==='default'")
+  page.locator('#clubSettingsClose').click()
   page.locator('[data-action=new-tournament]:visible').first.click()
   page.locator('#tournamentModality').select_option('Femenino')
   page.locator('#draftPlayerA').select_option('p0')
@@ -72,6 +88,8 @@ with sync_playwright() as p:
   viewer.route('**/conexion-tv.js',lambda r:r.fulfill(content_type='text/javascript',body=''))
   viewer.goto(url+'/pantalla.html')
   viewer.evaluate('(d)=>screenBoard.show(d)',d)
+  assert viewer.locator('#clubBrandName').inner_text()=='3+1 PADEL'
+  assert viewer.locator('#organizer').inner_text()=='Organiza: Guille'
   assert viewer.locator('.gold-award').is_visible()
   assert viewer.locator('.silver-award').is_visible()
   viewer.screenshot(path=str(shots/'cancha-podio.png'))

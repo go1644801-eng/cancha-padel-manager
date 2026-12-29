@@ -1,6 +1,6 @@
 // El cargador de la pantalla usa sintaxis compatible con navegadores antiguos.
 (function(){
-  var show=window.screenBoard.show,connection=window.screenBoard.connection;
+  var show=window.screenBoard.show,connection=window.screenBoard.connection,brand=window.screenBoard.brand;
   if(window.canchaDisplay){connection('Pantalla local',true);window.canchaDisplay.watch(function(data){show(data,'Se cerró la transmisión local.')});return}
   var match=location.search.match(/[?&]local=([^&]+)/),local=match&&decodeURIComponent(match[1]);
   if(local){
@@ -18,7 +18,7 @@
   messagingSenderId: '351303125664',
   appId: '1:351303125664:web:d36a2b6ce66f9044dd97c5'
 };
-  var received=false, fallback=false, timer, firstTimer, stopSdk, request, stopped=false;
+  var received=false, fallback=false, timer, firstTimer, stopSdk, request, brandRequest, brandTimer, stopped=false;
   function update(data,compat){
     if(stopped)return;
     received=true;clearTimeout(firstTimer);
@@ -52,12 +52,30 @@
     }
     xhr.onload=function(){finish(true)};xhr.onerror=xhr.ontimeout=function(){finish(false)};xhr.send();
   }
+  // Reading the branding document must never interfere with live tournament scores.
+  function pollBrand(){
+    if(stopped||!fallback||brandRequest)return;
+    var xhr=brandRequest=new XMLHttpRequest();
+    var url='https://firestore.googleapis.com/v1/projects/'+CANCHA_PUBLIC_CONFIG.projectId+'/databases/(default)/documents/publicBoards/branding?key='+encodeURIComponent(CANCHA_PUBLIC_CONFIG.apiKey);
+    xhr.open('GET',url,true);xhr.timeout=15000;
+    function finish(ok){
+      if(brandRequest!==xhr)return;brandRequest=null;
+      if(stopped)return;
+      try{
+        if(ok&&xhr.status===200)brand(decode({mapValue:{fields:JSON.parse(xhr.responseText).fields}}));
+        else if(ok&&xhr.status===404)brand(null);
+      }catch(e){}
+      clearTimeout(brandTimer);brandTimer=setTimeout(pollBrand,60000);
+    }
+    xhr.onload=function(){finish(true)};xhr.onerror=xhr.ontimeout=function(){finish(false)};xhr.send();
+  }
   function startFallback(){
-    if(stopped||fallback)return;fallback=true;clearTimeout(firstTimer);if(stopSdk)stopSdk();poll();
+    if(stopped||fallback)return;fallback=true;clearTimeout(firstTimer);if(stopSdk)stopSdk();poll();pollBrand();
   }
   window.canchaTVBridge={
     config:CANCHA_PUBLIC_CONFIG,
     onData:function(data){if(!fallback)update(data,false)},
+    onBrand:function(value){if(!fallback&&!stopped)brand(value)},
     onError:startFallback,
     onStop:function(fn){stopSdk=fn;if(fallback)fn()},
     onOffline:function(){connection('Sin conexión')}
@@ -67,6 +85,6 @@
   firstTimer=setTimeout(startFallback,12000);
   var script=document.createElement('script');script.type='module';script.src='conexion-tv-sdk.js';script.onerror=startFallback;document.head.appendChild(script);
   addEventListener('offline',function(){connection('Sin conexión')});
-  addEventListener('online',function(){if(fallback){clearTimeout(timer);poll()}});
-  addEventListener('pagehide',function(){stopped=true;clearTimeout(timer);clearTimeout(firstTimer);if(request)request.abort();if(stopSdk)stopSdk()});
+  addEventListener('online',function(){if(fallback){clearTimeout(timer);clearTimeout(brandTimer);poll();pollBrand()}});
+  addEventListener('pagehide',function(){stopped=true;clearTimeout(timer);clearTimeout(firstTimer);clearTimeout(brandTimer);if(request)request.abort();if(brandRequest)brandRequest.abort();if(stopSdk)stopSdk()});
 })();

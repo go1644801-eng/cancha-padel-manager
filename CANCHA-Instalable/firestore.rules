@@ -21,6 +21,21 @@ service cloud.firestore {
         return boardId == 'current' && isAdmin()
           && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
       }
+      // Dedicated public branding document, independent from players and tournaments.
+      // Only an authenticated administrator may publish an identity.
+      function brandingEditor() {
+        return boardId == 'branding' && isAdmin()
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
+      }
+      allow get: if boardId == 'branding';
+      allow create, update: if brandingEditor()
+        && request.resource.data.keys().hasOnly(['name','logo'])
+        && request.resource.data.keys().hasAll(['name','logo'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.logo is string && request.resource.data.logo.size() <= 120000
+        && (request.resource.data.logo in ['default','cancha','none']
+          || request.resource.data.logo.matches('data:image/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}'));
       allow get: if boardId == 'current' &&
         (resource == null || resource.data.get('schema', 0) == 1 || editor());
       allow list: if false;

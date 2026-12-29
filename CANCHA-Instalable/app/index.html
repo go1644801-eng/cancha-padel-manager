@@ -63,6 +63,7 @@
 </style>
 <link rel="stylesheet" href="./compartir.css">
 <link rel="stylesheet" href="./torneo.css">
+<link rel="stylesheet" href="./club-settings.css">
 </head>
 <body>
 
@@ -93,6 +94,7 @@
       <button class="nav-btn" data-view="playoffs"><span class="ico">⌘</span>Eliminatorias</button>
     </nav>
     <div class="sidebar-spacer"></div>
+    <button class="nav-btn" id="clubSettingsBtn" type="button"><span class="ico">⚙</span>Configuración del club</button>
     <div class="sidebar-note"><strong>CANCHA Club conectado.</strong>El padrón, los torneos y los resultados se sincronizan con la nube en los dispositivos autorizados.</div>
     <div class="sidebar-footer"><button class="btn btn-small update-app-btn" id="checkUpdatesBtn" type="button" hidden>↻ Buscar actualizaciones</button><div id="appVersionLabel">CANCHA MANAGER · VERSIÓN 3.4.4</div></div>
   </aside>
@@ -708,6 +710,7 @@ async function activateCloudForUser(user){
     });
     cloudReady=true;
     window.boardShare?.login();
+    window.clubSettings?.login();
     document.getElementById('cloudGate').hidden=true;
     document.getElementById('cloudSignOutBtn').hidden=false;
     document.getElementById('cloudAccountLabel').hidden=false;
@@ -735,9 +738,9 @@ window.addEventListener('cancha-firebase-ready',()=>{
     catch(error){setCloudGateMessage(friendlyCloudError(error),'error');}
     finally{button.disabled=false;button.textContent='Ingresar a CANCHA →';}
   });
-  document.getElementById('cloudSignOutBtn').addEventListener('click',async()=>{if(confirm('¿Cerrar la sesión de CANCHA en este dispositivo?')){cloudReady=false;window.boardShare?.logout();await cloud.signOut();}});
+  document.getElementById('cloudSignOutBtn').addEventListener('click',async()=>{if(confirm('¿Cerrar la sesión de CANCHA en este dispositivo?')){cloudReady=false;window.boardShare?.logout();window.clubSettings?.logout();await cloud.signOut();}});
   cloud.onAuthStateChanged(user=>{
-    if(!user){cloudReady=false;window.boardShare?.logout();document.getElementById('cloudGate').hidden=false;document.getElementById('cloudSignOutBtn').hidden=true;document.getElementById('cloudAccountLabel').hidden=true;setCloudStatus('Sin sesión','error');setCloudGateMessage(cloudAccessDeniedMessage||'Ingresá con la cuenta autorizada del club.',cloudAccessDeniedMessage?'error':'info');cloudAccessDeniedMessage='';cloudAuthHandledUser=null;return;}
+    if(!user){cloudReady=false;window.boardShare?.logout();window.clubSettings?.logout();document.getElementById('cloudGate').hidden=false;document.getElementById('cloudSignOutBtn').hidden=true;document.getElementById('cloudAccountLabel').hidden=true;setCloudStatus('Sin sesión','error');setCloudGateMessage(cloudAccessDeniedMessage||'Ingresá con la cuenta autorizada del club.',cloudAccessDeniedMessage?'error':'info');cloudAccessDeniedMessage='';cloudAuthHandledUser=null;return;}
     if(cloudAuthHandledUser===user.uid)return;
     cloudAuthHandledUser=user.uid;
     activateCloudForUser(user);
@@ -789,8 +792,23 @@ window.addEventListener('cancha-firebase-error',event=>{
   <p id="shareBoardStatus" role="status"></p>
   <p id="shareBoardError" role="alert"></p>
 </dialog>
+<dialog id="clubSettingsDialog" class="modal" aria-labelledby="clubSettingsHeading">
+  <form id="clubSettingsForm">
+    <div class="modal-head"><h3 id="clubSettingsHeading">Personalización del club</h3><p>Identidad de las pantallas HDMI y web. La aplicación sigue siendo CANCHA.</p></div>
+    <div class="modal-body club-settings-fields">
+      <div class="club-settings-preview"><img id="clubPreviewLogo" alt="" src="icons/club-3mas1.png"><svg id="clubPreviewCancha" viewBox="0 0 60 60" hidden aria-hidden="true"><rect x="1" y="1" width="58" height="58" rx="14" fill="currentColor"/><g fill="none" stroke="#0b1726" stroke-width="3.7" transform="rotate(30 30 30)"><circle cx="30" cy="30" r="18"/><path d="M17 17q15 13 0 26M43 17q-15 13 0 26"/></g></svg><strong id="clubPreviewName">3+1 PADEL</strong></div>
+      <label><span class="field-label">NOMBRE DEL CLUB</span><input id="clubName" class="input" maxlength="60" required autocomplete="off"></label>
+      <label><span class="field-label">ESCUDO (PNG O JPG)</span><input id="clubLogoFile" class="input" type="file" accept="image/png,image/jpeg"></label>
+      <div class="club-settings-actions"><button type="button" class="btn btn-light" id="clubUseDefault">Restaurar 3+1 PADEL</button><button type="button" class="btn btn-light" id="clubUseCancha">Restaurar CANCHA</button><button type="button" class="btn btn-light" id="clubRemoveLogo">Quitar escudo</button></div>
+      <p id="clubSettingsStatus" class="club-settings-status" role="status"></p>
+    </div>
+    <div class="modal-actions"><button type="button" class="btn btn-light" id="clubSettingsClose">Cerrar</button><button type="submit" class="btn btn-primary" id="clubSettingsSave">Guardar cambios</button></div>
+  </form>
+</dialog>
+<script src="./club-brand.js"></script>
 <script src="./grilla.js"></script>
 <script src="./publicacion.js"></script>
 <script src="./compartir.js"></script>
+<script src="./club-settings.js"></script>
 <script type="module" src="./firebase-cloud.js"></script>
 </body></html>

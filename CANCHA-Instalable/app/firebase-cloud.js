@@ -11,7 +11,7 @@ import {
   getFirestore,
   collection,
   doc,
-  getDoc,
+  getDoc, setDoc,
   getDocs,
   onSnapshot,
   runTransaction, serverTimestamp,
@@ -178,6 +178,14 @@ try {
 
   window.canchaFirebase = Object.freeze({
     signIn(email, password) { return signInWithEmailAndPassword(auth, email, password); },
+    watchClub(onValue,onError){
+      return onSnapshot(doc(db,'publicBoards','branding'),{includeMetadataChanges:true},snap=>{
+        if(!snap.metadata.hasPendingWrites&&!snap.metadata.fromCache)onValue(snap.data());
+      },onError);
+    },
+    saveClub(value){
+      return setDoc(doc(db,'publicBoards','branding'),window.CanchaClub.normalize(value));
+    },
     startBoard(){
       publication?.close();
       publication=window.createPublication({db,doc,runTransaction,serverTimestamp,onSnapshot,project:window.canchaBoard});
