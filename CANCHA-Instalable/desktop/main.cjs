@@ -53,6 +53,10 @@ ipcMain.on('cancha-store-set', (event, key, value) => {
     event.returnValue = false;
   }
 });
+ipcMain.handle('cancha-backup',async(event,serialized)=>{
+  if(!mainWindow||event.sender!==mainWindow.webContents||event.senderFrame!==mainWindow.webContents.mainFrame)throw Error('Respaldo no autorizado.');
+  return require('./backups.cjs').saveBackup(path.join(app.getPath('userData'),'respaldos'),serialized);
+});
 ipcMain.on('cancha-check-updates', () => checkForUpdates(true));
 ipcMain.on('cancha-app-version', (event) => {
   event.returnValue = app.getVersion();

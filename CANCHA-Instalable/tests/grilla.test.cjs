@@ -45,10 +45,10 @@ test('La demo se ejecuta de forma aislada, pasa de cuartos a la final y permite 
   for(let i=0;i<3;i++)$('step').onclick();
   assert.match(output(),/Pareja campeona<\/small><strong>L\. Pérez \/ J\. Silva/);
   assert.match(output(),/Segundo puesto<\/small><strong>M\. Molina \/ C\. Gil/);
-  assert.match(output(),/>11<\/b>/);
+  assert.match(output(),/STB 11–9/);assert.match(output(),/TB 5–7/);assert.match(output(),/metal-cup gold/);assert.match(output(),/metal-cup silver/);
   $('back').onclick();assert.doesNotMatch(output(),/Pareja campeona/);
   $('phase').onclick();assert.match(output(),/Zona A/);
-  $('next').onclick();assert.match(output(),/Zona B/);
+  for(let i=0;i<8&&!output().includes('Zona B');i++)$('next').onclick();assert.match(output(),/Zona B/);
   const attack=fixture();attack.teams[0].players=['<script>','Rita'];
   sandbox.screenBoard.show(canchaBoard(attack));assert.doesNotMatch(output(),/<script>/);
 });

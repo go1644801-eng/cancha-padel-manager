@@ -8,5 +8,12 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+echo.
+echo Esta prueba usa el origen local http://localhost:8765
+echo Firebase puede rechazar ese origen aunque el instalador funcione.
+echo Para probar el acceso real, usa Crear-Instalador-Windows.bat.
+echo Para probar solo la grilla sin iniciar sesion, abre PROBAR-GRILLA.html.
+echo No cambies las restricciones de la API solo para abrir esta prueba.
+echo.
 start "CANCHA" http://localhost:8765/
 py -m http.server 8765 --bind 127.0.0.1

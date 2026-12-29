@@ -11,3 +11,6 @@ Thumbs.db
 firebase-debug*.log
 *-firebase-adminsdk-*.json
 serviceAccountKey.json
+
+CANCHA-Instalable/test-screenshots/
+__pycache__/

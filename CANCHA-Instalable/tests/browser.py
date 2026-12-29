@@ -1,0 +1,82 @@
+from playwright.sync_api import sync_playwright
+import json, os, threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from functools import partial
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(root/'app')))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+url=f'http://127.0.0.1:{server.server_port}'
+shots=Path(os.environ.get('CANCHA_SCREENSHOTS','test-screenshots'));shots.mkdir(exist_ok=True)
+players=[{'id':'p'+str(i),'name':'Jugador '+str(i),'gender':'M' if i%2==0 else 'F','category':'8va','active':True} for i in range(16)]
+remote={'players':players,'history':[],'tournament':None,'hasData':True}
+mock="window.canchaFirebase={isAdmin:async()=>true,loadState:async()=>"+json.dumps(remote)+",replaceState:async()=>{},startSync:async()=>{},onAuthStateChanged:fn=>fn({uid:'fake',email:'demo@example.test'}),queueStateSync:()=>{}, startBoard:()=>({listen:()=>{},close:()=>{},start:async()=>{}})};window.dispatchEvent(new Event('cancha-firebase-ready'));"
+with sync_playwright() as p:
+  browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+  page=browser.new_page(viewport={'width':1440,'height':900},service_workers='block')
+  errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
+  page.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
+  page.route('**/firebase-cloud.js',lambda r:r.fulfill(content_type='text/javascript',body=mock))
+  page.goto(url+'/',wait_until='domcontentloaded')
+  page.wait_for_function('cloudReady')
+  page.locator('[data-action=new-tournament]:visible').first.click()
+  page.locator('#tournamentModality').select_option('Femenino')
+  page.locator('#draftPlayerA').select_option('p0')
+  page.locator('#draftPlayerB').select_option('p1')
+  page.locator('[data-action=add-draft-pair]').click()
+  assert page.locator('#draftError').is_visible()
+  print('Error de género visible:',page.locator('#draftError').inner_text())
+  page.locator('#tournamentModality').select_option('Mixto')
+  page.locator('#organizerName').fill('Guille')
+  page.locator('#tournamentName').fill('Torneo de prueba')
+  for i in range(0,16,2):
+    page.locator('#draftPlayerA').select_option('p'+str(i))
+    page.locator('#draftPlayerB').select_option('p'+str(i+1))
+    page.locator('[data-action=add-draft-pair]').click()
+  page.locator('#newTournamentForm button[type=submit]').click()
+  page.wait_for_selector('.match-card')
+  page.screenshot(path=str(shots/'cancha-zonas.png'))
+  # Reject saving 6-6 without tiebreak and accept extended TB.
+  def fill(m,a,b,tba='',tbb=''):
+    for k,s,v in [('0','a',a),('0','b',b),('tie0','a',tba),('tie0','b',tbb)]:
+      page.locator(f'[data-score-match="{m}"][data-score-set="{k}"][data-score-side="{s}"]').first.fill(str(v))
+    page.locator(f'[data-action=save-score][data-id="{m}"]').first.click()
+  m=page.evaluate('state.tournament.zones[0].matches[0].id')
+  fill(m,6,6)
+  assert 'tie-break' in page.locator(f'[data-score-feedback="{m}"]').inner_text()
+  fill(m,6,6,13,11)
+  assert page.evaluate(f'findMatch("{m}").status')=='completed'
+  # Generate rounds progressively and auto bracket.
+  for _ in range(50):
+    if page.evaluate('!!state.tournament.bracket'):break
+    mid=page.evaluate('allZoneMatches().find(m=>m.status==="pending")?.id')
+    assert mid, page.evaluate('JSON.stringify(state.tournament)')
+    fill(mid,13,11)
+  assert page.evaluate('!!state.tournament.bracket')
+  print('Clasificados:',page.evaluate('qualifiedTeams().length'))
+  page.evaluate('go("playoffs")')
+  page.screenshot(path=str(shots/'cancha-playoffs.png'))
+  for _ in range(25):
+    mid=page.evaluate('state.tournament.bracket.rounds.flatMap(r=>r.matches).find(m=>m.status==="pending")?.id')
+    if not mid:break
+    fill(mid,6,4)
+  assert page.evaluate('state.tournament.bracket.rounds.at(-1).matches[0].status')=='completed'
+  d=page.evaluate('canchaBoard(state.tournament)')
+  # Public screen, no Firebase network
+  viewer=browser.new_page(viewport={'width':1366,'height':768},service_workers='block')
+  viewer.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
+  viewer.route('**/conexion-tv.js',lambda r:r.fulfill(content_type='text/javascript',body=''))
+  viewer.goto(url+'/pantalla.html')
+  viewer.evaluate('(d)=>screenBoard.show(d)',d)
+  assert viewer.locator('.gold-award').is_visible()
+  assert viewer.locator('.silver-award').is_visible()
+  viewer.screenshot(path=str(shots/'cancha-podio.png'))
+  viewer.set_viewport_size({'width':390,'height':844})
+  viewer.screenshot(path=str(shots/'cancha-podio-mobile.png'))
+  page.set_viewport_size({'width':390,'height':844})
+  page.evaluate('go("zones")')
+  page.screenshot(path=str(shots/'cancha-zonas-mobile.png'))
+  assert not errors,errors
+  print('Navegador: torneo completo, modal, TB, cuadro y podio OK')
+  browser.close()
+server.shutdown()

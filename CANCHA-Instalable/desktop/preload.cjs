@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('canchaNative', Object.freeze({
     if (!ok) throw new Error('No se pudo guardar la información de CANCHA.');
     return true;
   },
+  backup(serialized) { return ipcRenderer.invoke('cancha-backup',serialized); },
   checkForUpdates() {
     ipcRenderer.send('cancha-check-updates');
   },

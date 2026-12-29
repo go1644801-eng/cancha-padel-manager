@@ -1,6 +1,6 @@
 {
   "name": "cancha-padel-manager",
-  "version": "3.4.3",
+  "version": "3.4.4",
   "private": true,
   "description": "CANCHA Padel Manager — aplicación de escritorio con sincronización Firebase y actualización automática desde GitHub Releases",
   "main": "desktop/main.cjs",
@@ -8,7 +8,7 @@
     "start": "electron .",
     "dist:win": "electron-builder --win nsis --x64 --publish never && node scripts/verificar.cjs --archivos",
     "release:win": "node scripts/verificar.cjs && electron-builder --win nsis --x64 --publish always",
-    "test": "node --test tests/grilla.test.cjs",
+    "test": "node --test tests/*.test.cjs",
     "demo": "node scripts/demo.cjs"
   },
   "devDependencies": {

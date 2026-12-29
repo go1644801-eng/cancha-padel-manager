@@ -68,3 +68,28 @@ button:disabled{opacity:.45}
  footer{font-size:14px;flex-wrap:wrap;gap:9px;padding-top:14px}#info{width:100%}#demoActions,nav{gap:6px}#fullscreen span{display:none}
  .empty{font-size:19px}
 }
+
+/* Premios y posiciones legibles en TV y en pantallas angostas. */
+#awardToggle[hidden]{display:none}.award-screen{width:100%;max-width:1150px;margin:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:16px}
+.award-screen h2{margin:0;color:#f4d885;font-size:42px;font-size:clamp(28px,5vw,64px);text-align:center;font-weight:850;letter-spacing:.01em}
+.award-item{display:flex;align-items:center;justify-content:center;gap:24px;width:100%;padding:18px 28px;border:1px solid #59624f;border-radius:20px;background:#203144;background:linear-gradient(115deg,#182b3e,#23384b);overflow:hidden}
+.award-item>div:last-child{min-width:0;flex:1}.award-item small{display:block;color:#d6e0eb;font-size:16px;font-size:clamp(14px,2vw,23px);margin-bottom:8px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.award-item strong{display:block;white-space:normal;overflow-wrap:break-word;font-size:44px;font-size:clamp(24px,5vw,70px);font-weight:850;line-height:1.1;color:#f4d885}
+.silver-award{max-width:82%;border-color:#52687b}.silver-award strong{font-size:32px;font-size:clamp(20px,3.5vw,48px);color:#d9e3ed}
+.metal-cup{position:relative;width:116px;height:128px;flex:0 0 116px;filter:drop-shadow(0 8px 9px #0005);--dark:#866020;--light:#fff0a7;--mid:#d5a63e}
+.metal-cup.silver{--dark:#526679;--light:#f5f8fa;--mid:#b9c6d0;transform:scale(.78)}
+.cup-bowl{position:absolute;left:21%;top:5%;width:58%;height:53%;background:#d5a63e;background:linear-gradient(100deg,var(--dark),var(--light) 37%,var(--mid) 65%,var(--dark));border-radius:9% 9% 44% 44%;border:2px solid var(--light)}
+.cup-bowl:before,.cup-bowl:after{content:"";position:absolute;top:11%;width:40%;height:58%;border:7px solid var(--mid);border-top-color:var(--light);border-radius:40%;z-index:-1}.cup-bowl:before{left:-44%}.cup-bowl:after{right:-44%}
+.cup-stem{position:absolute;top:58%;left:44%;width:12%;height:25%;background:var(--mid);background:linear-gradient(90deg,var(--dark),var(--light),var(--mid))}
+.cup-base{position:absolute;left:23%;bottom:6%;width:54%;height:12%;border-radius:7px;background:var(--mid);background:linear-gradient(90deg,var(--dark),var(--light),var(--mid));border-bottom:3px solid var(--dark)}
+.award-result{color:#b9cddd;font-size:19px;font-weight:650;text-align:center;margin:0}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}.confetti i{position:absolute;top:-18px;width:7px;height:13px;opacity:0;animation:celebrate 3s ease-in forwards}
+@keyframes celebrate{0%{opacity:0;transform:translateY(0) rotate(0)}12%{opacity:.8}88%{opacity:.65}100%{opacity:0;transform:translateY(100vh) rotate(650deg)}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}}
+.public-table-wrap{overflow:auto;width:100%}.public-table{border-collapse:collapse;width:100%;color:#edf5ff;font-size:18px;font-size:clamp(13px,1.65vw,24px)}
+.public-table th{text-align:left;font-size:.72em;color:#b9cddd;letter-spacing:.02em;background:#193247}.public-table td,.public-table th{padding:11px 12px;border-bottom:1px solid #344e63;white-space:nowrap}.public-table td:first-child{white-space:normal;font-weight:750}
+.public-status{font-weight:700;color:#f1ce81;font-size:.8em}.public-status.qualified{color:#73e4b7}.public-status.eliminated{color:#f3a9b1}
+@media(max-width:620px){.award-screen{padding:8px;gap:12px}.award-item{gap:8px;padding:14px 12px}.metal-cup{width:76px;height:90px;flex-basis:76px}.silver-award{max-width:100%}.award-result{font-size:14px}.public-table td,.public-table th{padding:7px 8px}}
+@media(max-height:600px) and (min-width:700px){.award-screen{gap:8px;padding:4px}.award-screen h2{font-size:34px}.award-item{padding:8px 16px}.metal-cup{width:78px;height:84px;flex-basis:78px}.award-item strong{font-size:36px}.silver-award strong{font-size:26px}}
+/* Fallback de distribución si el navegador no ofrece CSS Grid. */
+@supports not (display:grid){#board{display:flex;flex-wrap:wrap;align-items:center}.round{flex:1;min-width:200px}.sheet{width:100%}.list{display:flex;flex-wrap:wrap}.list .match{width:47%;margin:1%}}

@@ -1,31 +1,16 @@
+// El cargador de la pantalla usa sintaxis compatible con navegadores antiguos.
 (function(){
-  const {show,connection}=window.screenBoard;
-  const local=new URLSearchParams(location.search).get('local');
-  if(window.canchaDisplay){
-    connection('Pantalla local',true);
-    window.canchaDisplay.watch(data=>show(data,'Se cerró la transmisión local.'));
-    return;
-  }
+  var show=window.screenBoard.show,connection=window.screenBoard.connection;
+  if(window.canchaDisplay){connection('Pantalla local',true);window.canchaDisplay.watch(function(data){show(data,'Se cerró la transmisión local.')});return}
+  var match=location.search.match(/[?&]local=([^&]+)/),local=match&&decodeURIComponent(match[1]);
   if(local){
     if(!window.BroadcastChannel){connection('Sin conexión');show(null,'Abrí la pantalla con un navegador actualizado.');return}
-    const channel=new BroadcastChannel('cancha-'+local);
-    let timeout;
-    function heartbeat(){
-      clearTimeout(timeout);
-      timeout=setTimeout(()=>{connection('Sin conexión');show(null,'Volvé a abrir la pantalla desde CANCHA.')},30000);
-    }
-    channel.onmessage=({data})=>{
-      heartbeat();
-      if(data.type==='ping')return;
-      connection(data.value?'Pantalla local':'Fin de la transmisión',!!data.value);
-      show(data.value,'Se cerró la transmisión local.');
-    };
-    heartbeat();
-    channel.postMessage('ready');
-    addEventListener('pagehide',()=>channel.close());
-    return;
+    var channel=new BroadcastChannel('cancha-'+local),timeout;
+    function heartbeat(){clearTimeout(timeout);timeout=setTimeout(function(){connection('Sin conexión');show(null,'Volvé a abrir la pantalla desde CANCHA.')},30000)}
+    channel.onmessage=function(e){heartbeat();if(e.data.type==='ping')return;connection(e.data.value?'Pantalla local':'Fin de la transmisión',!!e.data.value);show(e.data.value,'Se cerró la transmisión local.')};
+    heartbeat();channel.postMessage('ready');addEventListener('pagehide',function(){channel.close()});return;
   }
-  const CANCHA_PUBLIC_CONFIG={
+  var CANCHA_PUBLIC_CONFIG={
   apiKey: 'AIzaSyDOw67mP6cLXVBcUcLmKde6XA98BdwXkjA',
   authDomain: 'cancha-club-bb371.firebaseapp.com',
   projectId: 'cancha-club-bb371',
@@ -33,34 +18,55 @@
   messagingSenderId: '351303125664',
   appId: '1:351303125664:web:d36a2b6ce66f9044dd97c5'
 };
-  let stop,loading=false,retry;
-  const offline=()=>connection('Sin conexión');
-  addEventListener('offline',offline);
-  function failed(error){
-    clearTimeout(retry);
-    connection('Sin conexión');
-    show(null,error.code==='permission-denied'?'Falta habilitar la grilla pública del club.':'No se pudo conectar. Reintentando…');
-    retry=setTimeout(connect,30000);
+  var received=false, fallback=false, timer, firstTimer, stopSdk, request, stopped=false;
+  function update(data,compat){
+    if(stopped)return;
+    received=true;clearTimeout(firstTimer);
+    var live=!!(data&&data.active&&data.schema===1);
+    show(live?data.board:null);connection(live?(compat?'En vivo · compatibilidad':'En vivo'):'En espera',live);
   }
-  async function connect(){
-    if(loading)return;
-    loading=true;
-    clearTimeout(retry);
-    if(stop)stop();
-    try {
-      const base='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
-      const [{initializeApp},{doc,getFirestore,onSnapshot}]=await Promise.all([import(base+'app.js'),import(base+'firestore.js')]);
-      const app=initializeApp(CANCHA_PUBLIC_CONFIG,'cancha-pantalla');
-      stop=onSnapshot(doc(getFirestore(app),'publicBoards','current'),{includeMetadataChanges:true},snap=>{
-        if(snap.metadata.fromCache){offline();return}
-        const data=snap.data();
-        const live=!!(data?.active && data?.schema===1);
-        show(live?data.board:null);
-        connection(live?'En vivo':'En espera',live);
-      },failed);
-    }catch(e){failed(e)}
-    finally{loading=false}
+  function decode(v){
+    if(!v)return null;
+    if(v.mapValue){var out={},fields=v.mapValue.fields||{};Object.keys(fields).forEach(function(k){if(k!=='__proto__'&&k!=='constructor'&&k!=='prototype')out[k]=decode(fields[k])});return out}
+    if(v.arrayValue)return (v.arrayValue.values||[]).map(decode);
+    if(v.stringValue!==undefined)return v.stringValue;
+    if(v.integerValue!==undefined)return Number(v.integerValue);
+    if(v.doubleValue!==undefined)return Number(v.doubleValue);
+    if(v.booleanValue!==undefined)return v.booleanValue;
+    return null;
   }
-  addEventListener('online',connect);
-  connect();
+  function poll(){
+    if(stopped||!fallback||request)return;
+    var xhr=request=new XMLHttpRequest();
+    var url='https://firestore.googleapis.com/v1/projects/'+CANCHA_PUBLIC_CONFIG.projectId+'/databases/(default)/documents/publicBoards/current?key='+encodeURIComponent(CANCHA_PUBLIC_CONFIG.apiKey);
+    xhr.open('GET',url,true);xhr.timeout=15000;
+    function finish(ok){
+      if(request!==xhr)return;request=null;
+      if(stopped)return;
+      try{
+        if(ok&&xhr.status===200)update(decode({mapValue:{fields:JSON.parse(xhr.responseText).fields}}),true);
+        else if(ok&&xhr.status===404)update(null,true);
+        else{connection('Sin conexión');if(!received||xhr.status===403||xhr.status===401)show(null,xhr.status===403?'Firebase rechazó la lectura pública.':'No se pudo conectar. Reintentando…')}
+      }catch(e){connection('Sin conexión');show(null,'Respuesta de la grilla no válida.')}
+      clearTimeout(timer);timer=setTimeout(poll,ok&&(xhr.status===200||xhr.status===404)?20000:60000);
+    }
+    xhr.onload=function(){finish(true)};xhr.onerror=xhr.ontimeout=function(){finish(false)};xhr.send();
+  }
+  function startFallback(){
+    if(stopped||fallback)return;fallback=true;clearTimeout(firstTimer);if(stopSdk)stopSdk();poll();
+  }
+  window.canchaTVBridge={
+    config:CANCHA_PUBLIC_CONFIG,
+    onData:function(data){if(!fallback)update(data,false)},
+    onError:startFallback,
+    onStop:function(fn){stopSdk=fn;if(fallback)fn()},
+    onOffline:function(){connection('Sin conexión')}
+  };
+  // Navegadores modernos reciben instantáneas; equipos antiguos usan lectura pública
+  // periódica. Solo un mecanismo permanece activo por pantalla.
+  firstTimer=setTimeout(startFallback,12000);
+  var script=document.createElement('script');script.type='module';script.src='conexion-tv-sdk.js';script.onerror=startFallback;document.head.appendChild(script);
+  addEventListener('offline',function(){connection('Sin conexión')});
+  addEventListener('online',function(){if(fallback){clearTimeout(timer);poll()}});
+  addEventListener('pagehide',function(){stopped=true;clearTimeout(timer);clearTimeout(firstTimer);if(request)request.abort();if(stopSdk)stopSdk()});
 })();
