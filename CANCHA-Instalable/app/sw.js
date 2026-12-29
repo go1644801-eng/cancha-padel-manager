@@ -1,4 +1,4 @@
-const CACHE_NAME='cancha-padel-manager-v3-4-4-tv1';
+const CACHE_NAME='cancha-padel-manager-v3-4-4-tv2';
 const paths=['./','index.html','pantalla.html','pantalla.css','pantalla.js','compartir.css','compartir.js','conexion-tv.js','conexion-tv-sdk.js','deporte.js','torneo-ui.js','torneo.css','publicacion.js','firebase-cloud.js','grilla.js','qr-tv.svg','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(paths)).then(()=>self.skipWaiting()));
