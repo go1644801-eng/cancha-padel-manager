@@ -162,6 +162,8 @@ with sync_playwright() as p:
   mobile.wait_for_selector('.match-card')
   mobile.screenshot(path=str(shots/'web-manager-zonas.png'))
   assert mobile.evaluate("testSaved.tournament.name")== 'Torneo móvil'
+  mobile.locator('[data-manager-jump=fixtures]').first.click()
+  mobile.wait_for_function("document.querySelector('.zone-fixtures').getBoundingClientRect().top < 200")
   mid=mobile.evaluate('allZoneMatches()[0].id')
   score=mobile.locator(f'[data-score-match="{mid}"][data-score-set="0"][data-score-side="a"]').first
   score.fill('6')

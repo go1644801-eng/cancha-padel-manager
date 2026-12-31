@@ -9,6 +9,13 @@
     $('managerSignOut').onclick=()=>$('cloudSignOutBtn').click();
     $('managerClubSettings').onclick=()=>$('clubSettingsBtn').click();
     $('remoteShareBtn').onclick=()=>$('shareBoardBtn').click();
+    document.body.addEventListener('click',e=>{
+      const button=e.target.closest('[data-manager-jump]');
+      if(!button)return;
+      const card=button.closest('.zone-card');
+      const target=button.dataset.managerJump==='positions'?card?.querySelector('.zone-positions'):card?.querySelector('.zone-fixtures');
+      target?.scrollIntoView({behavior:'smooth',block:'start'});
+    });
     $('managerInstall').onclick=()=>$('installAppBtn').click();
     window.addEventListener('beforeinstallprompt',()=>{$('managerInstall').hidden=false});
     window.addEventListener('appinstalled',()=>{$('managerInstall').hidden=true});
