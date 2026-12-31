@@ -188,6 +188,14 @@ try {
     saveClub(value){
       return setDoc(doc(db,'publicBoards','branding'),window.CanchaClub.normalize(value));
     },
+    createHDMI(){
+      const user=auth.currentUser;
+      if(!user)throw Error('Ingresá a CANCHA primero.');
+      return window.CanchaHDMI.createBridge({
+        transact:fn=>runTransaction(db,fn),ref:doc(db,'hdmiControl','current'),
+        listen:onSnapshot,timestamp:serverTimestamp,uid:user.uid
+      });
+    },
     startBoard(){
       publication?.close();
       publication=window.createPublication({db,doc,runTransaction,serverTimestamp,onSnapshot,project:window.canchaBoard});

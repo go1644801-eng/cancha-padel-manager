@@ -54,6 +54,68 @@ service cloud.firestore {
         && request.resource.data.board.zones is list && request.resource.data.board.rounds is list;
     }
 
+    // Remote HDMI control is completely separate from public boards and tournament data.
+    match /hdmiControl/current {
+      function exact(m, keys) {
+        return m.keys().hasOnly(keys) && m.keys().hasAll(keys);
+      }
+      function validState(s) {
+        return s is map && exact(s,['open','second','fullscreen','page','pages','title','paused','speed','zoom','controls','positions','matches','draw','award','view'])
+          && s.open is bool && s.second is bool && s.fullscreen is bool
+          && s.page is int && s.pages is int && s.pages >= 0 && s.pages <= 500
+          && s.page >= 0 && s.page <= s.pages
+          && s.title is string && s.title.size() <= 90
+          && s.paused is bool && s.speed is int && s.speed >= 5 && s.speed <= 60
+          && s.zoom is int && s.zoom >= 75 && s.zoom <= 150 && s.controls is bool
+          && s.positions is bool && s.matches is bool && s.draw is bool && s.award is bool
+          && s.view in ['empty','positions','matches','draw','award','welcome'];
+      }
+      function validAck(a) {
+        return a is map && exact(a,['seq','ok','message']) && a.seq is int && a.seq >= 0
+          && a.ok is bool && a.message is string && a.message.size() <= 120;
+      }
+      function validCommand(c) {
+        return c is map && exact(c,['seq','action','value','at'])
+          && c.seq is int && c.seq > 0 && c.at == request.time && c.value is int
+          && ((c.action in ['open','close','previous','next','positions','matches','draw','award','welcome','scrollUp','scrollDown'] && c.value == 0)
+            || (c.action in ['fullscreen','paused','controls'] && c.value >= 0 && c.value <= 1)
+            || (c.action == 'speed' && c.value >= 5 && c.value <= 60)
+            || (c.action == 'zoom' && c.value >= 75 && c.value <= 150)
+            || (c.action == 'page' && c.value >= 1 && c.value <= 500));
+      }
+      function freshLease() {
+        return resource.data.leaseAt + duration.value(90,'s') > request.time;
+      }
+      function claim() {
+        let d = request.resource.data;
+        return exact(d,['owner','session','leaseAt','state','command','ack'])
+          && d.owner == request.auth.uid && d.session is string && d.session.size() >= 16 && d.session.size() <= 80
+          && d.leaseAt == request.time && validState(d.state)
+          && exact(d.command,['seq','action','value','at']) && d.command.seq == 0
+          && d.command.action == 'none' && d.command.value == 0 && d.command.at == request.time
+          && validAck(d.ack) && d.ack.seq == 0 && d.ack.ok == true && d.ack.message == '';
+      }
+      function desktopUpdate() {
+        let d = request.resource.data;
+        return resource.data.owner == request.auth.uid && freshLease()
+          && d.diff(resource.data).affectedKeys().hasOnly(['leaseAt','state','ack'])
+          && d.leaseAt == request.time && validState(d.state) && validAck(d.ack)
+          && (d.ack == resource.data.ack || (d.ack.seq == resource.data.command.seq && d.ack.seq >= resource.data.ack.seq));
+      }
+      function remoteCommand() {
+        let d = request.resource.data;
+        return freshLease() && d.diff(resource.data).affectedKeys().hasOnly(['command'])
+          && validCommand(d.command) && d.command.seq == resource.data.command.seq + 1
+          && (resource.data.ack.seq == resource.data.command.seq
+            || resource.data.command.at + duration.value(20,'s') <= request.time);
+      }
+      allow get: if isAdmin();
+      allow list: if false;
+      allow create: if isAdmin() && claim();
+      allow update: if isAdmin() && ((!freshLease() && claim()) || desktopUpdate() || remoteCommand());
+      allow delete: if isAdmin() && resource.data.owner == request.auth.uid;
+    }
+
     // Revision token shared by desktop and web; never readable by spectators.
     match /managerState/revision {
       allow get: if isAdmin()

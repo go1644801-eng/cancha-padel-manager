@@ -6,8 +6,8 @@
 - Barra inferior móvil: Inicio, Jugadores, Zonas, Cuadro, Remoto y Ajustes.
 - Misma lógica de inscripciones, clasificación, puntuación, resultados y publicación de la grilla que CANCHA de escritorio.
 - Instalación PWA y exportación de respaldo. La importación masiva sigue en Windows.
-- La solapa Remoto es un acceso reservado para la siguiente etapa, todavía no controla HDMI.
-- No incluye todavía personalización de colores, velocidad de rotación ni control remoto HDMI.
+- La solapa Remoto incorpora el control HDMI de Windows. Véase HDMI-REMOTO-3.4.5.md.
+- No incluye todavía personalización de colores y temas visuales.
 
 ## Sincronización y migración
 - El servidor es la fuente de datos. El navegador no importa sus respaldos locales automáticamente.

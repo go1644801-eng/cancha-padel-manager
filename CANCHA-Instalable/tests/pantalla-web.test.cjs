@@ -24,7 +24,7 @@ function viewer(mode){
     querySelector(selector){return selector==='.award-screen'&&this.innerHTML.includes('class="award-screen"')?{}:null}
   }]));
   const get=id=>elements[id];
-  let local,script,request,brandingRequest;
+  let local,script,request,brandingRequest,commands,reported;
   class XHR{
     open(method,url){assert.equal(method,'GET');assert.match(url,/documents\/publicBoards\/(current|branding)\?/);if(url.includes('/branding?'))brandingRequest=this;else request=this}
     send(){} abort(){}
@@ -33,14 +33,14 @@ function viewer(mode){
     createElement:()=>({}),head:{appendChild(el){script=el}}},
     addEventListener(){},clearInterval(){},setInterval(){},clearTimeout(){},setTimeout(){},
     location:{search:'?board=current'},XMLHttpRequest:XHR};
-  if(mode==='hdmi')env.canchaDisplay={watch(fn){local=fn}};
+  if(mode==='hdmi')env.canchaDisplay={watch(fn){local=fn},watchCommands(fn){commands=fn},report(s){reported=s}};
   env.window=env;
   vm.createContext(env);
   vm.runInContext(read('club-brand.js'),env);
   vm.runInContext(read('pantalla.js'),env);
   vm.runInContext(read('conexion-tv.js'),env);
   if(mode!=='hdmi'){assert.equal(script.src,'conexion-tv-sdk.js');if(mode==='rest')script.onerror();}
-  return {get,brand(value){
+  return {get,control(action,value=0){commands({action,value})},status(){return reported},brand(value){
     if(mode==='hdmi')local({...board,clubBrand:value});
     else if(mode==='sdk')env.canchaTVBridge.onBrand(value);
     else{
@@ -93,7 +93,7 @@ test('El despliegue incluye todos los recursos de la pantalla compartida y cambi
   assert.match(html,/id="awardToggle" hidden>Ver cuadro/);
   assert.match(read('pantalla.css'),/\.gold-award|\.metal-cup/);
   const sw=read('sw.js');
-  assert.match(sw,/cancha-padel-manager-v3-4-5-manager2/);
+  assert.match(sw,/cancha-padel-manager-v3-4-5-hdmi1/);
   for(const file of ['pantalla.html','pantalla.js','pantalla.css','conexion-tv.js','conexion-tv-sdk.js','club-brand.js','club-settings.js','club-settings.css','icons/club-3mas1.png']){
     assert.ok(read(file).length);assert.ok(sw.includes("'"+file+"'"),file);
   }
@@ -132,4 +132,31 @@ test('Marca original, logo personalizado y validación de origen',()=>{
   assert.match(v.get('clubLogo').src,/icons\/club-3mas1.png/);
   v.brand(null);
   assert.equal(v.get('clubBrandName').textContent,'3+1 PADEL');
+});
+
+test('HDMI: selección de zonas, cuadro, podio, pausa, tamaño, rotación y bienvenida',()=>{
+  const v=viewer('hdmi'),fixture=structuredClone(board);
+  fixture.zones=[{name:'Zona A',standings:[{name:'Pareja A',points:3,played:1,wins:1,losses:0,setDiff:1,gameDiff:2,status:'qualified'}],matches:[final]}];
+  v.send({...publication,board:fixture});
+  assert.equal(v.status().view,'award');
+  assert.equal(v.status().paused,true);
+  v.control('positions');assert.match(v.get('board').innerHTML,/public-table/);
+  v.control('matches');assert.match(v.get('board').innerHTML,/Fase de zonas/);
+  v.control('draw');assert.match(v.get('board').innerHTML,/round final/);
+  v.control('award');assert.match(v.get('board').innerHTML,/gold-award/);
+  v.control('welcome');assert.match(v.get('board').innerHTML,/Bienvenidos/);
+  v.control('speed',30);assert.equal(v.status().speed,30);
+  v.control('zoom',125);assert.equal(v.status().zoom,125);
+  v.control('controls',1);assert.equal(v.status().controls,true);
+  v.control('paused',0);assert.equal(v.status().paused,false);
+  v.control('page',2);assert.equal(v.status().page,2);
+  assert.throws(()=>v.control('speed',100));
+});
+test('La pantalla pública no recibe la navegación adicional HDMI ni comandos remotos',()=>{
+  const v=viewer('sdk'),fixture=structuredClone(board);
+  fixture.zones=[{name:'Zona A',standings:[],matches:[final]}];
+  v.send({...publication,board:fixture});
+  assert.match(v.get('board').innerHTML,/award-screen/);
+  v.get('awardToggle').onclick();assert.match(v.get('board').innerHTML,/round final/);
+  assert.throws(()=>v.control('speed',30));
 });

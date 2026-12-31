@@ -11,11 +11,37 @@ shots=Path(os.environ.get('CANCHA_SCREENSHOTS','test-screenshots'));shots.mkdir(
 players=[{'id':'p'+str(i),'name':'Jugador '+str(i),'gender':'M' if i%2==0 else 'F','category':'8va','active':True} for i in range(16)]
 remote={'players':players,'history':[],'tournament':None,'hasData':True}
 mock="window.canchaFirebase={isAdmin:async()=>true,loadState:async()=>("+json.dumps(remote)+"),replaceState:async()=>{},startSync:async(fn)=>{window.testRemote=fn},onAuthStateChanged:fn=>fn({uid:'fake',email:'demo@example.test'}),queueStateSync:(s)=>{window.testSaved=JSON.parse(JSON.stringify(s))},flushForUpdate:async()=>window.testSyncOK!==false, startBoard:()=>({listen:()=>{},close:()=>{},start:async()=>{}}),watchClub:(fn)=>{window.testClubListener=fn;fn(null);return ()=>{}},saveClub:async(value)=>{window.testClub=value;window.testClubListener(value)}};window.dispatchEvent(new Event('cancha-firebase-ready'));"
+# Simulated Firestore command snapshots. The test explicitly relays snapshots
+# between the two browser contexts; the real transaction/rule paths are tested separately.
+hdmi_mock="""let hdmiDoc=null,hdmiListener=null;
+window.testHDMIReceive=d=>{hdmiDoc=d;window.testHDMIDoc=d;hdmiListener?.(d,true)};
+const hdmiBridge={
+  watch(fn){hdmiListener=fn;fn(hdmiDoc,true);return ()=>{if(hdmiListener===fn)hdmiListener=null}},
+  async claim(session,state){window.testHDMIReceive({owner:'fake',session,leaseAt:Date.now(),state,command:{seq:0,action:'none',value:0,at:Date.now()},ack:{seq:0,ok:true,message:''}})},
+  async update(session,state,ack){window.testHDMIReceive({...hdmiDoc,leaseAt:Date.now(),state,ack:ack||hdmiDoc.ack})},
+  async release(){window.testHDMIReceive(null)},
+  async send(session,action,value){const seq=hdmiDoc.command.seq+1;window.testHDMIReceive({...hdmiDoc,command:{seq,action,value,at:Date.now()}});return seq}
+};"""
+mock=hdmi_mock+mock.replace("isAdmin:async()=>true","createHDMI:()=>hdmiBridge,isAdmin:async()=>true")
 with sync_playwright() as p:
   browser=p.chromium.launch(headless=True,args=['--no-sandbox'],**({'executable_path':os.environ['CANCHA_CHROMIUM']} if os.environ.get('CANCHA_CHROMIUM') else {}))
   page=browser.new_page(viewport={'width':1440,'height':900},service_workers='block')
   errors=[];page.on('pageerror',lambda e:(errors.append(str(e)),print('JS ERROR:',e,flush=True)));page.on('dialog',lambda d:d.accept())
-  page.add_init_script('''window.canchaNative={
+  page.add_init_script('''window.testNativeState={open:false,second:true,fullscreen:false,page:0,pages:0,title:'',speed:15,zoom:100,controls:false,paused:false,positions:false,matches:false,draw:false,award:false,view:'empty'};
+  window.testNativeReport=()=>window.testNativeListener?.({...window.testNativeState});
+  window.canchaNative={
+    onDisplayStatus:fn=>window.testNativeListener=fn,
+    displayStatus:async()=>({...window.testNativeState}),
+    openDisplay:async()=>{Object.assign(window.testNativeState,{open:true,second:true,fullscreen:true,page:1,pages:4,title:'Cuadro eliminatorio',draw:true,award:true,matches:true,positions:true,view:'draw'});window.testNativeReport();return true},
+    displayFrame:data=>{if(!data){window.testNativeState.open=false;window.testNativeReport()}},
+    displayCommand:async(action,value)=>{const s=window.testNativeState;
+      if(action==='close')s.open=false;
+      else if(['speed','zoom'].includes(action))s[action]=value;
+      else if(['fullscreen','paused','controls'].includes(action))s[action]=value===1;
+      else if(action==='next')s.page=s.page%4+1;
+      else if(action==='previous')s.page=(s.page+2)%4+1;
+      window.testNativeReport();return {...s}
+    },
     getVersion:()=> '3.4.4',checkForUpdates:()=>window.testUpdater({phase:'ready',version:'3.4.5',percent:100}),
     updateState:async()=>({phase:'idle',version:'',percent:0}),
     onUpdateStatus:fn=>window.testUpdater=fn,onPrepareUpdate:fn=>window.testPrepare=fn,
@@ -149,6 +175,40 @@ with sync_playwright() as p:
   mobile.locator('.manager-tabs [data-view=remote]').click()
   assert mobile.locator('#view-remote').is_visible()
   assert mobile.locator('#remoteShareBtn').is_visible()
+  assert mobile.locator('[data-hdmi=open]').is_disabled()
+  # Open on Windows, pair automatically, then use the phone to send commands.
+  page.set_viewport_size({'width':1440,'height':900})
+  page.locator('#shareBoardBtn').click()
+  page.locator('#openLocal').click()
+  page.wait_for_function("window.testHDMIDoc?.session && document.getElementById('hdmiLinkBtn').textContent.includes('Deshabilitar')")
+  page.locator('#closeBoardDialog').click()
+  mobile.evaluate('(d)=>testHDMIReceive(d)',page.evaluate('testHDMIDoc'))
+  mobile.wait_for_function("document.getElementById('hdmiConnection').textContent==='Pantalla conectada'")
+  mobile.screenshot(path=str(shots/'web-manager-remoto.png'))
+  def command(action,value=None):
+    previous=mobile.evaluate('testHDMIDoc.command.seq')
+    if action=='speed':
+      mobile.locator('#hdmiSpeed').evaluate('(el,v)=>{el.value=v;el.dispatchEvent(new Event("input"));el.dispatchEvent(new Event("change"))}',str(value))
+    else:mobile.locator('[data-hdmi="'+action+'"]').click()
+    mobile.wait_for_function('n=>testHDMIDoc.command.seq>n',arg=previous)
+    cmd=mobile.evaluate('testHDMIDoc')
+    page.evaluate('(d)=>testHDMIReceive(d)',cmd)
+    page.wait_for_function('n=>testHDMIDoc.ack.seq===n',arg=cmd['command']['seq'])
+    result=page.evaluate('testHDMIDoc')
+    assert result['ack']['ok'],result
+    mobile.evaluate('(d)=>testHDMIReceive(d)',result)
+    mobile.wait_for_function("document.getElementById('hdmiFeedback').textContent.includes('confirmado')")
+    return result['state']
+  assert command('speed',25)['speed']==25
+  assert command('fullscreen')['fullscreen']==False
+  assert command('fullscreen')['fullscreen']==True
+  assert command('next')['page']==2
+  assert command('close')['open']==False
+  assert command('open')['open']==True
+  # A disconnection leaves the local TV running, and disables mobile controls.
+  mobile.evaluate('testHDMIReceive(null)')
+  assert mobile.locator('[data-hdmi=fullscreen]').is_disabled()
+  assert page.evaluate('testNativeState.open')==True
   mobile.locator('.manager-tabs [data-view=overview]').click()
   mobile.screenshot(path=str(shots/'web-manager-inicio.png'))
   mobile.locator('[data-action=new-tournament]:visible').first.click()

@@ -66,6 +66,7 @@
 <link rel="stylesheet" href="./club-settings.css">
 <link rel="stylesheet" href="./updates.css">
 <link rel="stylesheet" href="./web-manager.css">
+<link rel="stylesheet" href="./hdmi-remote.css">
 </head>
 <body>
 
@@ -153,7 +154,28 @@
       </section>
       <section class="view web-only" id="view-remote">
         <div class="page-head"><div><h1>Control remoto</h1><p>Pantalla gigante y grilla pública.</p></div></div>
-        <div class="panel remote-stage"><h2>Control HDMI en desarrollo</h2><p>Podrás cambiar la pantalla grande desde acá cuando esté integrada la conexión con Windows. Por ahora podés administrar el torneo y publicar o detener la grilla pública.</p><button class="btn btn-primary" id="remoteShareBtn">Compartir grilla</button></div>
+        <div class="remote-panel">
+          <div class="remote-display"><div class="remote-status"><span id="hdmiConnectionDot"></span><strong id="hdmiConnection">Buscando la PC…</strong></div>
+            <div class="remote-screen-icon" aria-hidden="true">▣</div><h2 id="hdmiViewTitle">Pantalla HDMI</h2><p id="hdmiScreenDetail">Abrí CANCHA en Windows para habilitar el control.</p>
+            <div class="remote-row"><button class="btn btn-accent" data-hdmi="open">Abrir pantalla</button><button class="btn btn-light" data-hdmi="close">Cerrar pantalla</button></div>
+          </div>
+          <p class="remote-feedback" id="hdmiFeedback" role="status" aria-live="polite">Desde Windows, abrí Compartir grilla y habilitá el control remoto.</p>
+          <div class="panel remote-controls">
+            <h2>Visualización</h2>
+            <div class="remote-grid"><button class="btn btn-light" data-hdmi="previous">‹ Anterior</button><button class="btn btn-primary" id="hdmiPause" data-hdmi="paused">Pausar</button><button class="btn btn-light" data-hdmi="next">Siguiente ›</button></div>
+            <label class="remote-label" for="hdmiPage">Página de la pantalla</label><select class="input" id="hdmiPage" disabled></select>
+            <div class="remote-grid two"><button class="btn btn-light" data-hdmi="positions">Posiciones</button><button class="btn btn-light" data-hdmi="matches">Partidos de zona</button><button class="btn btn-light" data-hdmi="draw">Eliminatorias</button><button class="btn btn-light" data-hdmi="award">Premiación</button><button class="btn btn-light" data-hdmi="welcome">Bienvenida</button></div>
+            <button class="btn btn-primary remote-wide" id="hdmiFullscreen" data-hdmi="fullscreen">Pantalla completa</button>
+            <button class="btn btn-light remote-wide" id="hdmiControls" data-hdmi="controls">Mostrar botones en TV</button>
+          </div>
+          <div class="panel remote-controls">
+            <h2>Rotación automática</h2><div class="remote-range-head"><label for="hdmiSpeed">Tiempo por página</label><output id="hdmiSpeedValue">15 s</output></div>
+            <input type="range" id="hdmiSpeed" min="5" max="60" step="1" value="15" disabled><div class="remote-range-labels"><span>5 s · Rápida</span><span>60 s · Lenta</span></div>
+            <h2>Tamaño y desplazamiento</h2><div class="remote-range-head"><label for="hdmiZoom">Tamaño del contenido</label><output id="hdmiZoomValue">100 %</output></div><input type="range" id="hdmiZoom" min="75" max="150" step="5" value="100" disabled>
+            <div class="remote-grid two"><button class="btn btn-light" data-hdmi="scrollUp">↑ Subir</button><button class="btn btn-light" data-hdmi="scrollDown">↓ Bajar</button></div>
+          </div>
+          <div class="panel remote-controls"><h2>Grilla de internet</h2><p>La pantalla pública es independiente de la TV HDMI.</p><button class="btn btn-light" id="remoteShareBtn">Compartir grilla</button></div>
+        </div>
       </section>
       <section class="view web-only" id="view-settings">
         <div class="page-head"><div><h1>Ajustes</h1><p>Sesión y administración del club.</p></div></div>
@@ -216,6 +238,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="./deporte.js"></script>
 <script src="./sync-manager.js"></script>
+<script src="./hdmi-protocol.js"></script>
 <script src="./torneo-ui.js"></script>
 <script src="./update-ui.js"></script>
 <script>
@@ -750,6 +773,7 @@ async function activateCloudForUser(user){
     cloudReady=true;
     window.boardShare?.login();
     window.clubSettings?.login();
+    window.hdmiRemote?.login();
     document.getElementById('cloudGate').hidden=true;
     document.getElementById('managerApp').inert=false;
     document.getElementById('cloudSignOutBtn').hidden=false;
@@ -779,9 +803,9 @@ window.addEventListener('cancha-firebase-ready',()=>{
     catch(error){setCloudGateMessage(friendlyCloudError(error),'error');}
     finally{button.disabled=false;button.textContent='Ingresar a CANCHA →';}
   });
-  document.getElementById('cloudSignOutBtn').addEventListener('click',async()=>{if(confirm('¿Cerrar la sesión de CANCHA en este dispositivo?')){if(cloud.hasPending?.()&&!await cloud.flushForUpdate()){showToast('Hay cambios sin sincronizar. Resolvelos antes de cerrar sesión.','error');return;}cloudReady=false;window.boardShare?.logout();window.clubSettings?.logout();await cloud.signOut();}});
+  document.getElementById('cloudSignOutBtn').addEventListener('click',async()=>{if(confirm('¿Cerrar la sesión de CANCHA en este dispositivo?')){if(cloud.hasPending?.()&&!await cloud.flushForUpdate()){showToast('Hay cambios sin sincronizar. Resolvelos antes de cerrar sesión.','error');return;}await window.hdmiRemote?.logout();cloudReady=false;window.boardShare?.logout();window.clubSettings?.logout();await cloud.signOut();}});
   cloud.onAuthStateChanged(user=>{
-    if(!user){cloudReady=false;state=blankState();render();document.getElementById('managerApp').inert=true;window.boardShare?.logout();window.clubSettings?.logout();document.getElementById('cloudGate').hidden=false;document.getElementById('cloudSignOutBtn').hidden=true;document.getElementById('cloudAccountLabel').hidden=true;setCloudStatus('Sin sesión','error');setCloudGateMessage(cloudAccessDeniedMessage||'Ingresá con la cuenta autorizada del club.',cloudAccessDeniedMessage?'error':'info');cloudAccessDeniedMessage='';cloudAuthHandledUser=null;return;}
+    if(!user){cloudReady=false;state=blankState();render();document.getElementById('managerApp').inert=true;window.hdmiRemote?.logout();window.boardShare?.logout();window.clubSettings?.logout();document.getElementById('cloudGate').hidden=false;document.getElementById('cloudSignOutBtn').hidden=true;document.getElementById('cloudAccountLabel').hidden=true;setCloudStatus('Sin sesión','error');setCloudGateMessage(cloudAccessDeniedMessage||'Ingresá con la cuenta autorizada del club.',cloudAccessDeniedMessage?'error':'info');cloudAccessDeniedMessage='';cloudAuthHandledUser=null;return;}
     if(cloudAuthHandledUser===user.uid)return;
     cloudAuthHandledUser=user.uid;
     activateCloudForUser(user);
@@ -815,11 +839,12 @@ window.addEventListener('cancha-firebase-error',event=>{
   </div>
   <p id="shareTitle"></p>
   <section class="desktop-only">
-    <h3>TV conectada a la PC</h3>
+    <h3>TV conectada a la PC</h3><p id="hdmiDesktopStatus" role="status">Control remoto deshabilitado.</p>
     <p>Abrí la grilla en otra ventana. Si Windows detecta la TV como pantalla extendida, la aplicación de escritorio la usa directamente.</p>
     <div class="actions">
       <button class="btn btn-accent" id="openLocal">Abrir pantalla HDMI</button>
       <button class="btn btn-light" id="stopLocal" hidden>Cerrar pantalla</button>
+      <button class="btn btn-light" id="hdmiLinkBtn" type="button">Habilitar control remoto</button>
     </div>
   </section>
   <section>
@@ -861,5 +886,6 @@ window.addEventListener('cancha-firebase-error',event=>{
 <script src="./compartir.js"></script>
 <script src="./club-settings.js"></script>
 <script src="./web-manager.js"></script>
+<script src="./hdmi-remote.js"></script>
 <script type="module" src="./firebase-cloud.js"></script>
 </body></html>

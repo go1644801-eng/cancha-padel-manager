@@ -41,6 +41,17 @@
   }
   window.boardShare={
     refresh,
+    async openHdmi(remote=false){
+      const t=state.tournament;
+      if(!t||!cloudReady||!native?.openDisplay)throw Error('Abrí un torneo en CANCHA Windows primero.');
+      localId=t.id;local=true;
+      try{
+        const value=localFrame(t);
+        value.hdmiPrefs=window.hdmiRemote?.preferences?.()||{speed:15,zoom:100,controls:false};
+        const second=await native.openDisplay(value,{remote});
+        ui();return second;
+      }catch(error){closeLocal();throw error}
+    },
     login(){
       try{publicApi=window.canchaFirebase.startBoard()}
       catch{warn.textContent='No se pudo iniciar la pantalla pública.'}
@@ -70,8 +81,9 @@
     try{
       localId=t.id;local=true;
       if(native?.openDisplay){
-        const second=await native.openDisplay(localFrame(t));
+        const second=await window.boardShare.openHdmi(false);
         notify(second?'Grilla abierta en la segunda pantalla.':'Vista previa abierta. Para usar otra pantalla, elegí Win + P → Ampliar y volvé a abrirla.');
+        if(second)void window.hdmiRemote?.enable?.();
       }else{
         if(!window.BroadcastChannel)throw Error();
         if(channel)closeLocal();
@@ -87,6 +99,7 @@
     }catch{closeLocal();notify('No se pudo abrir la ventana de la grilla.')}
   };
   $('stopLocal').onclick=()=>{closeLocal();notify('Vista local cerrada.')};
+  native?.onDisplayStatus?.(value=>{if(!value.open&&!channel){local=false;localId=null;ui();}});
   async function action(stop){
     if(working||!cloudReady||!publicApi)return;
     const key=state.tournament?.id;
