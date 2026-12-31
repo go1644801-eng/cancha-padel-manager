@@ -12,7 +12,7 @@ html[data-manager-theme]:not([data-manager-theme="classic"]){
   --theme-success:#155f45;--theme-success-bg:#e1f2e7;--theme-danger:#922c40;--theme-danger-bg:#fae3e8;
   --theme-warning:#765219;--theme-warning-bg:#f8ebcc;--theme-info:#245b88;--theme-info-bg:#e3eff9;
 }
-html[data-manager-theme="dark"]{
+html[data-manager-theme="dark"]:not([data-manager-theme="classic"]){
   --theme-success:#a5e7bc;--theme-success-bg:#203d31;--theme-danger:#ffbec7;--theme-danger-bg:#492a36;
   --theme-warning:#ffdf9c;--theme-warning-bg:#473c27;--theme-info:#bbdcff;--theme-info-bg:#273e55;
 }
