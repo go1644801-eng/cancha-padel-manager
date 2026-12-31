@@ -60,13 +60,13 @@ service cloud.firestore {
         return m.keys().hasOnly(keys) && m.keys().hasAll(keys);
       }
       function validState(s) {
-        return s is map && exact(s,['open','second','fullscreen','page','pages','title','paused','speed','zoom','controls','positions','matches','draw','award','view'])
+        return s is map && exact(s,['open','second','fullscreen','page','pages','title','paused','speed','zoom','controls','theme','positions','matches','draw','award','view'])
           && s.open is bool && s.second is bool && s.fullscreen is bool
           && s.page is int && s.pages is int && s.pages >= 0 && s.pages <= 500
           && s.page >= 0 && s.page <= s.pages
           && s.title is string && s.title.size() <= 90
           && s.paused is bool && s.speed is int && s.speed >= 5 && s.speed <= 60
-          && s.zoom is int && s.zoom >= 75 && s.zoom <= 150 && s.controls is bool
+          && s.zoom is int && s.zoom >= 75 && s.zoom <= 150 && s.controls is bool && s.theme is int && s.theme >= 0 && s.theme <= 7
           && s.positions is bool && s.matches is bool && s.draw is bool && s.award is bool
           && s.view in ['empty','positions','matches','draw','award','welcome'];
       }
@@ -81,6 +81,7 @@ service cloud.firestore {
             || (c.action in ['fullscreen','paused','controls'] && c.value >= 0 && c.value <= 1)
             || (c.action == 'speed' && c.value >= 5 && c.value <= 60)
             || (c.action == 'zoom' && c.value >= 75 && c.value <= 150)
+            || (c.action == 'theme' && c.value >= 0 && c.value <= 7)
             || (c.action == 'page' && c.value >= 1 && c.value <= 500));
       }
       function freshLease() {

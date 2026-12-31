@@ -1,9 +1,10 @@
 // Only display commands. No tournament writes, arbitrary URLs, scripts or input simulation.
 (function(root){
   'use strict';
+  const T=typeof module!=='undefined' ? require('./themes.js') : root.CanchaThemes;
   const LEASE_MS=90000,COMMAND_MS=20000,HEARTBEAT_MS=30000;
   const plain=['open','close','previous','next','positions','matches','draw','award','welcome','scrollUp','scrollDown'];
-  const limits={fullscreen:[0,1],paused:[0,1],controls:[0,1],speed:[5,60],zoom:[75,150],page:[1,500]};
+  const limits={fullscreen:[0,1],paused:[0,1],controls:[0,1],speed:[5,60],zoom:[75,150],page:[1,500],theme:[0,T.palettes.length-1]};
   function command(action,value=0){
     if(plain.includes(action)&&value===0)return {action,value};
     const range=limits[action];
@@ -17,7 +18,7 @@
     return {open,second:input.second===true,fullscreen:open&&input.fullscreen===true,
       page:pages?clamp(input.page,1,pages,1):0,pages,title:String(input.title??'').slice(0,90),
       paused:input.paused===true,speed:clamp(input.speed,5,60,15),zoom:clamp(input.zoom,75,150,100),
-      controls:input.controls===true,positions:input.positions===true,matches:input.matches===true,
+      controls:input.controls===true,theme:T.normalize(input.theme),positions:input.positions===true,matches:input.matches===true,
       draw:input.draw===true,award:input.award===true,view};
   }
   function millis(value){return typeof value?.toMillis==='function'?value.toMillis():typeof value==='number'?value:0}

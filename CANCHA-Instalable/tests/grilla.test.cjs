@@ -30,12 +30,14 @@ test('Se muestran los sets, desempate y pase libre. Los cruces sin rivales queda
 test('La demo se ejecuta de forma aislada, pasa de cuartos a la final y permite ver las zonas',()=>{
   const page=read('../PROBAR-GRILLA.html'), els={};
   assert.doesNotMatch(page,/firebase|https?:\/\/|<script src|fetch\(|localStorage/i);
-  const $=id=>els[id]??={classList:{toggle(){}}};
-  const sandbox={document:{addEventListener(){},getElementById:$,querySelectorAll(){return []}},
+  const $=id=>els[id]??={classList:{toggle(){}},options:[],add(opt){this.options.push(opt)}};
+  const attributes={};
+  const sandbox={Option:function(text,value){this.text=text;this.value=value},document:{documentElement:{setAttribute(k,v){attributes[k]=v}},addEventListener(){},getElementById:$,querySelectorAll(){return []}},
     addEventListener(){},clearInterval(){},setInterval(){}};
   sandbox.window=sandbox;
   vm.createContext(sandbox);
   for(const script of page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))vm.runInContext(script[1],sandbox);
+  assert.equal($('demoTheme').options.length,8);$('demoTheme').value='3';$('demoTheme').onchange();assert.equal(attributes['data-hdmi-theme'],'rose');
   const output=()=>$('board').innerHTML;
   assert.equal((output().match(/<article/g)||[]).length,7);
   assert.equal((output().match(/class="player win"/g)||[]).length,3);

@@ -20,8 +20,8 @@ function server(){
 }
 const sid='desktop-session-0123456789';
 test('Solo los comandos HDMI previstos son válidos',()=>{
-  for(const [action,value] of [['speed',5],['speed',60],['zoom',150],['fullscreen',1],['award',0],['page',500],['scrollDown',0]])assert.deepEqual(H.command(action,value),{action,value});
-  for(const [action,value] of [['speed',61],['fullscreen',2],['open',1],['page',0],['script',0],['url','https://example.com'],['speed',12.5]])assert.throws(()=>H.command(action,value));
+  for(const [action,value] of [['speed',5],['speed',60],['zoom',150],['fullscreen',1],['award',0],['page',500],['scrollDown',0],['theme',0],['theme',7]])assert.deepEqual(H.command(action,value),{action,value});
+  for(const [action,value] of [['speed',61],['fullscreen',2],['open',1],['page',0],['script',0],['url','https://example.com'],['speed',12.5],['theme',8],['theme',-1],['theme','3']])assert.throws(()=>H.command(action,value));
 });
 test('Vinculación exclusiva, comando pendiente, confirmación por PC y nueva orden',async()=>{
   const s=server(),pc=s.bridge('pc'),phone=s.bridge('phone'),other=s.bridge('other');
@@ -51,7 +51,7 @@ test('Las órdenes caducan y no se repiten después de renovar la vinculación',
 });
 test('El estado proporcionado por la PC no incluye nombres privados ni otras propiedades',()=>{
   const state=H.status({open:true,fullscreen:true,players:['NO'],speed:200,zoom:0,page:9,pages:2,title:'a'.repeat(300)});
-  assert.equal(state.speed,60);assert.equal(state.zoom,75);assert.equal(state.page,2);assert.equal(state.title.length,90);assert.equal('players' in state,false);
+  assert.equal(state.speed,60);assert.equal(state.zoom,75);assert.equal(state.page,2);assert.equal(state.title.length,90);assert.equal('players' in state,false);assert.equal(state.theme,0);assert.equal(H.status({theme:5}).theme,5);
 });
 test('Dos teléfonos no pueden sobrescribir comandos pendientes',async()=>{
   const s=server(),pc=s.bridge('pc');await pc.claim(sid,{open:true});

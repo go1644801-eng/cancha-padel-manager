@@ -12,13 +12,13 @@
     else if(logo.removeAttribute)logo.removeAttribute('src');
   }
   var pages=[],page=0,paused=false,activeMode='',timer,board,awardKey='';
-  var hdmi=!!window.canchaDisplay,rotation=hdmi?15:12,zoom=100,controls=false,welcome=false,pointerTimer;
+  var hdmi=!!window.canchaDisplay,rotation=hdmi?15:12,zoom=100,controls=false,theme=0,welcome=false,pointerTimer;
   function kind(p){return !p?'empty':p.award?'award':p.tree?'draw':p.standings?'positions':'matches'}
   function status(){
     var p=pages[page],view=welcome?'welcome':kind(p);
     return {page:pages.length?page+1:0,pages:pages.length,view:view,
       title:welcome?'Bienvenida':p?(p.award?'Premiación':p.tree?'Cuadro eliminatorio':p.name):'Sin partidos',
-      paused:paused,speed:rotation,zoom:zoom,controls:controls,
+      paused:paused,speed:rotation,zoom:zoom,controls:controls,theme:theme,
       positions:pages.some(function(x){return kind(x)==='positions'}),
       matches:pages.some(function(x){return kind(x)==='matches'}),
       draw:pages.some(function(x){return kind(x)==='draw'}),
@@ -27,6 +27,7 @@
   function report(){if(hdmi&&window.canchaDisplay.report)window.canchaDisplay.report(status())}
   function presentation(){
     if(!hdmi||!document.body)return;
+    window.CanchaThemes.apply(document.documentElement,'hdmi',theme);
     document.body.classList.add('hdmi-presentation');
     document.body.classList.toggle('hdmi-controls',controls);
     if($('board').style)$('board').style.zoom=String(zoom/100);
@@ -96,7 +97,7 @@
       var prefs=board.hdmiPrefs;
       if(Number.isInteger(prefs.speed)&&prefs.speed>=5&&prefs.speed<=60)rotation=prefs.speed;
       if(Number.isInteger(prefs.zoom)&&prefs.zoom>=75&&prefs.zoom<=150)zoom=prefs.zoom;
-      controls=prefs.controls===true;presentation();cycle();
+      controls=prefs.controls===true;theme=window.CanchaThemes.normalize(prefs.theme);presentation();cycle();
     }
     if(board&&board.clubBrand)brand(board.clubBrand);emptyMessage=emptyMessage||'Todavía no hay una grilla publicada.';
     $('title').textContent=board?board.name:'Grilla del torneo';
@@ -149,6 +150,7 @@
   function control(cmd){
     if(!hdmi)throw Error('Solo disponible en HDMI.');
     var action=cmd.action,value=cmd.value;
+    if(action==='theme'&&window.CanchaThemes.valid(value)){theme=value;presentation();report();return}
     if(action==='speed'&&Number.isInteger(value)&&value>=5&&value<=60){rotation=value;cycle();report();return}
     if(action==='zoom'&&Number.isInteger(value)&&value>=75&&value<=150){zoom=value;presentation();fit();report();return}
     if(action==='controls'&&(value===0||value===1)){controls=value===1;presentation();report();return}

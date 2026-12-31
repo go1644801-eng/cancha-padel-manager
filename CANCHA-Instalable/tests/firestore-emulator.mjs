@@ -46,7 +46,7 @@ try{
   await assertFails(setDoc(doc(guest,'publicBoards','branding'),{name:'No autorizado',logo:'none'}));
   const phone=env.authenticatedContext('phone').firestore();
   const hdmi=db=>doc(db,'hdmiControl','current');
-  const hdmiState={open:true,second:true,fullscreen:false,page:1,pages:3,title:'Zona A',paused:false,speed:15,zoom:100,controls:false,positions:true,matches:true,draw:false,award:false,view:'positions'};
+  const hdmiState={open:true,second:true,fullscreen:false,page:1,pages:3,title:'Zona A',paused:false,speed:15,zoom:100,controls:false,theme:0,positions:true,matches:true,draw:false,award:false,view:'positions'};
   const session='desktop-session-123456789';
   const claim={owner:'admin',session,leaseAt:serverTimestamp(),state:hdmiState,command:{seq:0,action:'none',value:0,at:serverTimestamp()},ack:{seq:0,ok:true,message:''}};
   await assertFails(getDoc(hdmi(guest)));
@@ -63,6 +63,12 @@ try{
   await assertFails(setDoc(hdmi(phone),{ack:{seq:1,ok:true,message:'Falso'},leaseAt:serverTimestamp()},{merge:true}));
   await assertSucceeds(setDoc(hdmi(admin),{ack:{seq:1,ok:true,message:'OK'},state:{...hdmiState,fullscreen:true},leaseAt:serverTimestamp()},{merge:true}));
   await assertSucceeds(setDoc(hdmi(phone),{command:{seq:2,action:'speed',value:25,at:serverTimestamp()}},{merge:true}));
+  await assertSucceeds(setDoc(hdmi(admin),{ack:{seq:2,ok:true,message:'OK'},state:{...hdmiState,speed:25},leaseAt:serverTimestamp()},{merge:true}));
+  await assertFails(setDoc(hdmi(phone),{command:{seq:3,action:'theme',value:8,at:serverTimestamp()}},{merge:true}));
+  await assertFails(setDoc(hdmi(phone),{command:{seq:3,action:'theme',value:-1,at:serverTimestamp()}},{merge:true}));
+  await assertSucceeds(setDoc(hdmi(phone),{command:{seq:3,action:'theme',value:3,at:serverTimestamp()}},{merge:true}));
+  await assertFails(setDoc(hdmi(admin),{ack:{seq:3,ok:true,message:'OK'},state:{...hdmiState,theme:8},leaseAt:serverTimestamp()},{merge:true}));
+  await assertSucceeds(setDoc(hdmi(admin),{ack:{seq:3,ok:true,message:'OK'},state:{...hdmiState,theme:3},leaseAt:serverTimestamp()},{merge:true}));
   await assertFails(deleteDoc(hdmi(phone)));
   await assertSucceeds(deleteDoc(hdmi(admin)));
   console.log('Control HDMI: solo administradores, vinculación exclusiva, comandos permitidos y confirmación de PC OK.');

@@ -29,18 +29,19 @@ function viewer(mode){
     open(method,url){assert.equal(method,'GET');assert.match(url,/documents\/publicBoards\/(current|branding)\?/);if(url.includes('/branding?'))brandingRequest=this;else request=this}
     send(){} abort(){}
   }
-  const env={document:{getElementById:get,querySelectorAll:()=>[],addEventListener(){},
+  const env={document:{documentElement:{setAttribute(key,value){this[key]=value}},getElementById:get,querySelectorAll:()=>[],addEventListener(){},
     createElement:()=>({}),head:{appendChild(el){script=el}}},
     addEventListener(){},clearInterval(){},setInterval(){},clearTimeout(){},setTimeout(){},
     location:{search:'?board=current'},XMLHttpRequest:XHR};
   if(mode==='hdmi')env.canchaDisplay={watch(fn){local=fn},watchCommands(fn){commands=fn},report(s){reported=s}};
   env.window=env;
   vm.createContext(env);
+  vm.runInContext(read('themes.js'),env);
   vm.runInContext(read('club-brand.js'),env);
   vm.runInContext(read('pantalla.js'),env);
   vm.runInContext(read('conexion-tv.js'),env);
   if(mode!=='hdmi'){assert.equal(script.src,'conexion-tv-sdk.js');if(mode==='rest')script.onerror();}
-  return {get,control(action,value=0){commands({action,value})},status(){return reported},brand(value){
+  return {get,theme:()=>env.document.documentElement['data-hdmi-theme'],control(action,value=0){commands({action,value})},status(){return reported},brand(value){
     if(mode==='hdmi')local({...board,clubBrand:value});
     else if(mode==='sdk')env.canchaTVBridge.onBrand(value);
     else{
@@ -93,8 +94,8 @@ test('El despliegue incluye todos los recursos de la pantalla compartida y cambi
   assert.match(html,/id="awardToggle" hidden>Ver cuadro/);
   assert.match(read('pantalla.css'),/\.gold-award|\.metal-cup/);
   const sw=read('sw.js');
-  assert.match(sw,/cancha-padel-manager-v3-4-5-hdmi1/);
-  for(const file of ['pantalla.html','pantalla.js','pantalla.css','conexion-tv.js','conexion-tv-sdk.js','club-brand.js','club-settings.js','club-settings.css','icons/club-3mas1.png']){
+  assert.match(sw,/cancha-padel-manager-v3-4-5-themes1/);
+  for(const file of ['themes.js','hdmi-themes.css','manager-themes.css','appearance.js','appearance-init.js','pantalla.html','pantalla.js','pantalla.css','conexion-tv.js','conexion-tv-sdk.js','club-brand.js','club-settings.js','club-settings.css','icons/club-3mas1.png']){
     assert.ok(read(file).length);assert.ok(sw.includes("'"+file+"'"),file);
   }
 });

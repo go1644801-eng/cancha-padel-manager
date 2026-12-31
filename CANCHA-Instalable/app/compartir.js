@@ -47,7 +47,7 @@
       localId=t.id;local=true;
       try{
         const value=localFrame(t);
-        value.hdmiPrefs=window.hdmiRemote?.preferences?.()||{speed:15,zoom:100,controls:false};
+        value.hdmiPrefs=window.hdmiRemote?.preferences?.()||{speed:15,zoom:100,controls:false,theme:0};
         const second=await native.openDisplay(value,{remote});
         ui();return second;
       }catch(error){closeLocal();throw error}

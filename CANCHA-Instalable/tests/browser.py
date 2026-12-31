@@ -23,20 +23,32 @@ const hdmiBridge={
   async send(session,action,value){const seq=hdmiDoc.command.seq+1;window.testHDMIReceive({...hdmiDoc,command:{seq,action,value,at:Date.now()}});return seq}
 };"""
 mock=hdmi_mock+mock.replace("isAdmin:async()=>true","createHDMI:()=>hdmiBridge,isAdmin:async()=>true")
+# WCAG relative luminance, with checks of rendered foreground/background pairs.
+def contrast(page,selector,bg_selector,minimum=4.5):
+  pair=page.evaluate('''([s,b])=>[getComputedStyle(document.querySelector(s)).color,getComputedStyle(document.querySelector(b)).backgroundColor]''',[selector,bg_selector])
+  import re
+  def lum(c):
+    rgb=[int(x)/255 for x in re.findall(r'\d+',c)[:3]]
+    v=[x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in rgb]
+    return sum(x*y for x,y in zip(v,[.2126,.7152,.0722]))
+  l1,l2=sorted(map(lum,pair))
+  ratio=(l2+.05)/(l1+.05)
+  assert ratio>=minimum,(selector,bg_selector,pair,ratio)
 with sync_playwright() as p:
   browser=p.chromium.launch(headless=True,args=['--no-sandbox'],**({'executable_path':os.environ['CANCHA_CHROMIUM']} if os.environ.get('CANCHA_CHROMIUM') else {}))
   page=browser.new_page(viewport={'width':1440,'height':900},service_workers='block')
   errors=[];page.on('pageerror',lambda e:(errors.append(str(e)),print('JS ERROR:',e,flush=True)));page.on('dialog',lambda d:d.accept())
-  page.add_init_script('''window.testNativeState={open:false,second:true,fullscreen:false,page:0,pages:0,title:'',speed:15,zoom:100,controls:false,paused:false,positions:false,matches:false,draw:false,award:false,view:'empty'};
+  page.add_init_script('''window.testNativeState={open:false,second:true,fullscreen:false,page:0,pages:0,title:'',speed:15,zoom:100,controls:false,theme:0,paused:false,positions:false,matches:false,draw:false,award:false,view:'empty'};
   window.testNativeReport=()=>window.testNativeListener?.({...window.testNativeState});
   window.canchaNative={
     onDisplayStatus:fn=>window.testNativeListener=fn,
     displayStatus:async()=>({...window.testNativeState}),
-    openDisplay:async()=>{Object.assign(window.testNativeState,{open:true,second:true,fullscreen:true,page:1,pages:4,title:'Cuadro eliminatorio',draw:true,award:true,matches:true,positions:true,view:'draw'});window.testNativeReport();return true},
+    get:key=>localStorage.getItem(key),set:(key,value)=>localStorage.setItem(key,value),
+    openDisplay:async(frame)=>{Object.assign(window.testNativeState,frame.hdmiPrefs||{},{open:true,second:true,fullscreen:true,page:1,pages:4,title:'Cuadro eliminatorio',draw:true,award:true,matches:true,positions:true,view:'draw'});window.testNativeReport();return true},
     displayFrame:data=>{if(!data){window.testNativeState.open=false;window.testNativeReport()}},
     displayCommand:async(action,value)=>{const s=window.testNativeState;
       if(action==='close')s.open=false;
-      else if(['speed','zoom'].includes(action))s[action]=value;
+      else if(['speed','zoom','theme'].includes(action))s[action]=value;
       else if(['fullscreen','paused','controls'].includes(action))s[action]=value===1;
       else if(action==='next')s.page=s.page%4+1;
       else if(action==='previous')s.page=(s.page+2)%4+1;
@@ -151,6 +163,49 @@ with sync_playwright() as p:
   page.set_viewport_size({'width':390,'height':844})
   page.evaluate('go("zones")')
   page.screenshot(path=str(shots/'cancha-zonas-mobile.png'))
+  # Real viewer DOM: HDMI themes change the screen but never the public viewer.
+  hdmi=browser.new_page(viewport={'width':1366,'height':768},service_workers='block')
+  hdmi.on('pageerror',lambda e:(errors.append(str(e)),print('HDMI JS ERROR:',e,flush=True)))
+  hdmi.add_init_script('''window.canchaDisplay={watch:fn=>window.testFrame=fn,watchCommands:fn=>window.testCommand=fn,report:v=>window.testDisplayState=v,toggle:()=>{}}''')
+  hdmi.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
+  hdmi.goto(url+'/pantalla.html')
+  hdmi.evaluate('(d)=>testFrame({...d,hdmiPrefs:{theme:3,speed:15,zoom:100,controls:true}})',d)
+  assert hdmi.locator('html').get_attribute('data-hdmi-theme')=='rose'
+  assert viewer.locator('html').get_attribute('data-hdmi-theme') is None
+  for theme in range(1,8):
+    hdmi.evaluate('id=>testCommand({action:"theme",value:id})',theme)
+    assert hdmi.evaluate('testDisplayState.theme')==theme
+    contrast(hdmi,'.gold-award strong','.gold-award')
+    contrast(hdmi,'.silver-award strong','.silver-award')
+    hdmi.evaluate('testCommand({action:"draw",value:0})')
+    contrast(hdmi,'.player.win','.player.win')
+    contrast(hdmi,'.meta','.meta')
+    hdmi.evaluate('testCommand({action:"award",value:0})')
+    if theme in (1,3,4):hdmi.screenshot(path=str(shots/f'cancha-hdmi-tema-{theme}.png'))
+  hdmi.evaluate('testCommand({action:"theme",value:0})')
+  assert hdmi.locator('html').get_attribute('data-hdmi-theme')=='classic'
+  hdmi.close()
+  # Desktop appearance settings, including a closed HDMI and safe restore.
+  page.set_viewport_size({'width':1440,'height':900})
+  page.locator('#appearanceBtn').click()
+  for theme in range(1,8):
+    page.locator('#managerThemes [data-theme="'+str(theme)+'"]').click()
+    assert page.evaluate('canchaAppearance.get()')==theme
+    contrast(page,'#appearanceHeading','#appearanceDialog')
+    contrast(page,'.theme-choice','.theme-choice')
+    if theme in (2,3,4):page.screenshot(path=str(shots/f'cancha-windows-tema-{theme}.png'))
+  page.locator('#managerThemes [data-theme="2"]').click()
+  page.locator('#appearanceClose').click()
+  contrast(page,'.score-box','.score-box')
+  contrast(page,'.score-table th','.match-card')
+  page.screenshot(path=str(shots/'cancha-windows-oscuro-zonas.png'))
+  page.locator('#appearanceBtn').click()
+  page.locator('#localHDMIThemes [data-theme="4"]').click()
+  page.wait_for_function('hdmiRemote.preferences().theme===4')
+  assert page.evaluate('JSON.parse(localStorage.getItem("cancha-padel-manager-hdmi-prefs")).theme')==4
+  assert page.evaluate('canchaAppearance.get()')==2
+  page.locator('#managerThemes [data-theme="0"]').click()
+  page.locator('#appearanceClose').click()
   # Web Manager entry point, authenticated mobile UI, no real Firebase data.
   mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block')
   mobile.on('pageerror',lambda e:(errors.append(str(e)),print('MOBILE JS ERROR:',e,flush=True)))
@@ -176,6 +231,17 @@ with sync_playwright() as p:
   assert mobile.locator('#view-remote').is_visible()
   assert mobile.locator('#remoteShareBtn').is_visible()
   assert mobile.locator('[data-hdmi=open]').is_disabled()
+  mobile.locator('.manager-tabs [data-view=settings]').click()
+  mobile.locator('#managerAppearanceBtn').click()
+  mobile.locator('#managerThemes [data-theme="3"]').click()
+  assert mobile.evaluate('canchaAppearance.get()')==3
+  assert mobile.evaluate('JSON.parse(localStorage.getItem("cancha-padel-manager-appearance"))')==3
+  assert page.evaluate('canchaAppearance.get()')==0
+  mobile.screenshot(path=str(shots/'web-manager-apariencia-rosa.png'))
+  mobile.locator('#managerThemes [data-theme="0"]').click()
+  mobile.locator('#appearanceClose').click()
+  mobile.locator('.manager-tabs [data-view=remote]').click()
+
   # Open on Windows, pair automatically, then use the phone to send commands.
   page.set_viewport_size({'width':1440,'height':900})
   page.locator('#shareBoardBtn').click()
@@ -184,11 +250,14 @@ with sync_playwright() as p:
   page.locator('#closeBoardDialog').click()
   mobile.evaluate('(d)=>testHDMIReceive(d)',page.evaluate('testHDMIDoc'))
   mobile.wait_for_function("document.getElementById('hdmiConnection').textContent==='Pantalla conectada'")
+  assert mobile.locator('#remoteThemes [data-theme="4"]').get_attribute('aria-pressed')=='true'
   mobile.screenshot(path=str(shots/'web-manager-remoto.png'))
   def command(action,value=None):
     previous=mobile.evaluate('testHDMIDoc.command.seq')
     if action=='speed':
       mobile.locator('#hdmiSpeed').evaluate('(el,v)=>{el.value=v;el.dispatchEvent(new Event("input"));el.dispatchEvent(new Event("change"))}',str(value))
+    elif action=='theme':
+      mobile.locator('#remoteThemes [data-theme="'+str(value)+'"]').click()
     else:mobile.locator('[data-hdmi="'+action+'"]').click()
     mobile.wait_for_function('n=>testHDMIDoc.command.seq>n',arg=previous)
     cmd=mobile.evaluate('testHDMIDoc')
@@ -200,11 +269,17 @@ with sync_playwright() as p:
     mobile.wait_for_function("document.getElementById('hdmiFeedback').textContent.includes('confirmado')")
     return result['state']
   assert command('speed',25)['speed']==25
+  assert command('theme',3)['theme']==3
+  assert mobile.locator('#remoteThemes [data-theme="3"]').get_attribute('aria-pressed')=='true'
+  assert page.evaluate('hdmiRemote.preferences().theme')==3
+  assert page.evaluate('canchaAppearance.get()')==0
+  assert mobile.evaluate('canchaAppearance.get()')==0
   assert command('fullscreen')['fullscreen']==False
   assert command('fullscreen')['fullscreen']==True
   assert command('next')['page']==2
   assert command('close')['open']==False
   assert command('open')['open']==True
+  assert page.evaluate('testNativeState.theme')==3
   # A disconnection leaves the local TV running, and disables mobile controls.
   mobile.evaluate('testHDMIReceive(null)')
   assert mobile.locator('[data-hdmi=fullscreen]').is_disabled()
@@ -238,6 +313,10 @@ with sync_playwright() as p:
   assert mobile.locator('#conflictExport').is_visible()
   mobile.screenshot(path=str(shots/'web-manager-conflicto.png'))
   assert mobile.evaluate("document.documentElement.scrollWidth <= window.innerWidth+1")
+  mobile.evaluate('canchaAppearance.set(5)')
+  mobile.reload(wait_until='domcontentloaded')
+  assert mobile.locator('html').get_attribute('data-manager-theme')=='ocean'
+  assert mobile.evaluate('canchaAppearance.get()')==5
   assert not errors,errors
   print('Navegador: torneo completo, modal, TB, cuadro y podio OK')
   browser.close()

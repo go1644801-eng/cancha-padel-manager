@@ -29,7 +29,7 @@ module.exports=function setup(getMain){
   }
   function stop(){
     const old=tv;tv=null;ready=false;frame=null;targetId=null;
-    displayState=H.status({speed:displayState.speed,zoom:displayState.zoom,controls:displayState.controls});
+    displayState=H.status({speed:displayState.speed,zoom:displayState.zoom,controls:displayState.controls,theme:displayState.theme});
     rejectPending();
     if(old&&!old.isDestroyed())old.destroy();
     report();
@@ -70,6 +70,8 @@ module.exports=function setup(getMain){
     if(tv&&targetId!==dest.id)stop();
     frame=data;
     if(!tv){
+      // Seed preferences before the window reports its initial state.
+      displayState=H.status(data.hdmiPrefs||{});
       targetId=dest.id;
       const {x,y,width,height}=dest.workArea;
       const win=tv=new BrowserWindow({

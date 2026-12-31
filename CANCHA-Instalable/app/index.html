@@ -67,12 +67,15 @@
 <link rel="stylesheet" href="./updates.css">
 <link rel="stylesheet" href="./web-manager.css">
 <link rel="stylesheet" href="./hdmi-remote.css">
+<link rel="stylesheet" href="./manager-themes.css">
+<script src="./themes.js"></script>
+<script src="./appearance-init.js"></script>
 </head>
 <body>
 
 <div class="cloud-gate" id="cloudGate">
   <div class="cloud-card">
-    <div class="cloud-brand"><div class="brand-mark">⌁</div><div><strong style="font-size:18px;letter-spacing:.4px">CANCHA</strong><small style="display:block;color:#93a1b7;font-size:10px;letter-spacing:1.8px;font-weight:800">PADEL MANAGER</small></div></div>
+    <div class="cloud-brand"><div class="brand-mark">⌁</div><div><strong style="font-size:18px;letter-spacing:.4px">CANCHA</strong><small style="display:block;color:var(--muted);font-size:10px;letter-spacing:1.8px;font-weight:800">PADEL MANAGER</small></div></div>
     <div class="eyebrow">CANCHA CLUB · NUBE</div>
     <h1>Conectate a tu club</h1>
     <p>Ingresá con la cuenta autorizada para acceder al padrón, los torneos y las estadísticas compartidas de CANCHA.</p>
@@ -99,6 +102,7 @@
       <button class="nav-btn web-only" data-view="settings"><span class="ico">⚙</span>Ajustes</button>
     </nav>
     <div class="sidebar-spacer"></div>
+    <button class="nav-btn desktop-only" id="appearanceBtn" type="button"><span class="ico">◐</span>Apariencia</button>
     <button class="nav-btn" id="clubSettingsBtn" type="button"><span class="ico">⚙</span>Configuración del club</button>
     <div class="sidebar-note"><strong>CANCHA Club conectado.</strong>El padrón, los torneos y los resultados se sincronizan con la nube en los dispositivos autorizados.</div>
     <div class="sidebar-footer"><section id="updatePanel" class="update-panel" hidden aria-label="Actualizaciones de CANCHA">
@@ -109,7 +113,7 @@
   </aside>
   <main class="main">
     <header class="topbar">
-      <div style="display:flex;align-items:center;gap:12px"><button class="btn btn-light mobile-menu" id="mobileMenu">☰</button><div class="crumb">CANCHA <span style="color:#c6ced9;margin:0 7px">/</span> <strong id="crumbName">Resumen</strong></div></div>
+      <div style="display:flex;align-items:center;gap:12px"><button class="btn btn-light mobile-menu" id="mobileMenu">☰</button><div class="crumb">CANCHA <span style="color:var(--muted);margin:0 7px">/</span> <strong id="crumbName">Resumen</strong></div></div>
       <div class="top-actions"><div class="save-indicator" id="cloudStatusIndicator"><span class="save-dot" id="cloudStatusDot"></span><span id="cloudStatusText">Conectando a la nube…</span></div><span class="cloud-account" id="cloudAccountLabel" hidden></span><button class="btn btn-light btn-small" id="cloudSignOutBtn" type="button" hidden>Cerrar sesión</button><button class="btn btn-accent btn-small" id="installAppBtn" type="button" hidden>＋ Instalar app</button><button class="btn btn-accent btn-small" id="shareBoardBtn" type="button">▣ Compartir grilla</button><button class="btn btn-light btn-small" data-action="export">↓ Exportar</button><button class="btn btn-light btn-small desktop-only" data-action="import">↑ Importar</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
     </header>
     <div id="syncNotice" class="sync-notice" hidden role="alert"><span id="syncNoticeText"></span><button type="button" class="btn btn-light" id="retrySyncBtn">Reintentar</button></div>
@@ -174,12 +178,13 @@
             <h2>Tamaño y desplazamiento</h2><div class="remote-range-head"><label for="hdmiZoom">Tamaño del contenido</label><output id="hdmiZoomValue">100 %</output></div><input type="range" id="hdmiZoom" min="75" max="150" step="5" value="100" disabled>
             <div class="remote-grid two"><button class="btn btn-light" data-hdmi="scrollUp">↑ Subir</button><button class="btn btn-light" data-hdmi="scrollDown">↓ Bajar</button></div>
           </div>
+          <div class="panel remote-controls"><h2>Apariencia de la TV</h2><p>Elegí un tema para la pantalla HDMI. No cambia los colores de tu celular.</p><div class="theme-grid" id="remoteThemes" aria-label="Tema HDMI"></div></div>
           <div class="panel remote-controls"><h2>Grilla de internet</h2><p>La pantalla pública es independiente de la TV HDMI.</p><button class="btn btn-light" id="remoteShareBtn">Compartir grilla</button></div>
         </div>
       </section>
       <section class="view web-only" id="view-settings">
         <div class="page-head"><div><h1>Ajustes</h1><p>Sesión y administración del club.</p></div></div>
-        <div class="panel manager-settings"><h2>Cuenta autorizada</h2><p id="managerAccount"></p><button class="btn btn-light" id="managerSignOut">Cerrar sesión</button><h2>Identidad del club</h2><button class="btn btn-light" id="managerClubSettings">Configurar club</button><h2>Datos del club</h2><button class="btn btn-light" data-action="export">Exportar respaldo</button><button class="btn btn-light" id="managerInstall" hidden>Instalar CANCHA</button></div>
+        <div class="panel manager-settings"><h2>Cuenta autorizada</h2><p id="managerAccount"></p><button class="btn btn-light" id="managerSignOut">Cerrar sesión</button><h2>Apariencia</h2><button class="btn btn-light" id="managerAppearanceBtn">Cambiar tema de este dispositivo</button><h2>Identidad del club</h2><button class="btn btn-light" id="managerClubSettings">Configurar club</button><h2>Datos del club</h2><button class="btn btn-light" data-action="export">Exportar respaldo</button><button class="btn btn-light" id="managerInstall" hidden>Instalar CANCHA</button></div>
       </section>
     </div>
   </main>
@@ -397,7 +402,7 @@ function renderOverview(){
   document.getElementById('statsGrid').innerHTML=stats.map(s=>`<div class="stat-card"><div class="stat-top"><span>${s[0]}</span><span class="stat-icon">${s[3]}</span></div><div class="stat-number">${s[1]}</div><div class="stat-sub">${s[2]}</div></div>`).join('');
   const label=document.getElementById('tournamentStatus');label.textContent=!t?'SIN INICIAR':t.bracket?'FASE FINAL':zonesComplete()?'ZONAS COMPLETAS':'EN CURSO';
   let progress=0,desc=`${playerCount} jugadores en el padrón. Creá un torneo para empezar.`;if(t){progress=D.modern(t)?Math.round(t.zones.reduce((n,z)=>n+[1,2,3].filter(r=>D.roundDone(z,r)).length,0)/(Math.max(1,t.zones.length)*3)*100):(matches?Math.round(done/matches*100):0);if(D.modern(t)&&progress===100&&!zonesComplete())progress=99;desc=t.bracket?'El cuadro final avanza automáticamente con cada ganador.':`${done} de ${matches} partidos de zona disputados.`}
-  document.getElementById('overviewProgress').innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div style="font-size:12px;font-weight:750">${t?'Fase de zonas':'Padrón de jugadores'}</div><div style="font-size:11px;color:#8d99aa">${t?progress+'%':playerCount+' jugadores'}</div></div><div class="progress-track"><div class="progress-fill" style="width:${t?progress:Math.min(100,playerCount/16*100)}%"></div></div><div class="progress-caption"><span>${esc(desc)}</span><span>${t?`${t.zones.length} zonas`:''}</span></div>${t&&zonesComplete()&&!t.bracket?`<div style="margin-top:16px"><button class="btn btn-accent" data-action="generate-bracket">Sortear eliminatorias →</button></div>`:''}${t&&t.bracket?`<div style="margin-top:16px"><button class="btn btn-primary" data-view="playoffs">Ver cuadro final →</button></div>`:''}`;
+  document.getElementById('overviewProgress').innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div style="font-size:12px;font-weight:750">${t?'Fase de zonas':'Padrón de jugadores'}</div><div style="font-size:11px;color:var(--muted)">${t?progress+'%':playerCount+' jugadores'}</div></div><div class="progress-track"><div class="progress-fill" style="width:${t?progress:Math.min(100,playerCount/16*100)}%"></div></div><div class="progress-caption"><span>${esc(desc)}</span><span>${t?`${t.zones.length} zonas`:''}</span></div>${t&&zonesComplete()&&!t.bracket?`<div style="margin-top:16px"><button class="btn btn-accent" data-action="generate-bracket">Sortear eliminatorias →</button></div>`:''}${t&&t.bracket?`<div style="margin-top:16px"><button class="btn btn-primary" data-view="playoffs">Ver cuadro final →</button></div>`:''}`;
 }
 function allTournamentsForStats(){return [...(state.history||[]),...(state.tournament?[state.tournament]:[])];}
 function getPlayerStats(playerId){
@@ -519,7 +524,7 @@ function renderZones(){
   const currentFormatNote=`${t.teams.length===8&&t.zones.length===1?'Con las 8 parejas de este torneo: si pasan 2, la llave empieza en la final; si pasan 4, empieza en semifinales; si pasan todas, se juegan cuartos, semifinales y final. ':''}${t.teams.length===16&&t.zones.length===2?'Con 16 parejas en dos zonas de 8, clasificando las 4 primeras de cada zona se arma un cuadro de cuartos de final. ':''}`;
   document.getElementById('zonesContent').innerHTML=`<div class="notice">${formatNote}</div>${qualificationPanel}<div class="notice" style="margin-top:-5px">${currentFormatNote}El cuadro se sortea al azar entre las parejas clasificadas.</div><div class="zone-grid">${t.zones.map(z=>{
     const rows=standings(z);const done=z.matches.filter(m=>m.status==='completed').length;const qualifiedCount=qualifierLimitForZone(z);
-    return `<div class="zone-card"><div class="zone-head"><div><div class="zone-name">${esc(z.name)}</div><div class="zone-count">${z.teams.length} parejas · ${done}/${z.matches.length} partidos jugados</div></div><span class="pill">${done===z.matches.length?'COMPLETA':'EN JUEGO'}</span></div><div class="table-wrap"><table class="standings"><thead><tr><th>Pareja</th><th>Pts</th><th>PJ</th><th>PG</th><th>Dif. sets</th><th>Dif. games</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<qualifiedCount?'qual-row':''}"><td class="team-cell"><span class="rank ${i<qualifiedCount?'qual':''}">${i+1}</span>${esc(r.team.name)}</td><td style="font-weight:850;color:#24334a">${r.stats.points}</td><td>${r.stats.played}</td><td>${r.stats.wins}</td><td>${r.stats.setDiff>0?'+':''}${r.stats.setDiff}</td><td>${r.stats.gameDiff>0?'+':''}${r.stats.gameDiff}</td></tr>`).join('')}</tbody></table></div><div class="zone-match-list"><div class="zone-match-title">Partidos de la zona</div>${[1,2,3].map(r=>`<div class="round-label" style="font-size:9px;font-weight:850;color:#93a0b1;text-transform:uppercase;letter-spacing:.8px;margin:10px 0 3px">Ronda ${r}</div>${z.matches.filter(m=>m.round===r).map(m=>matchRow(m)).join('')}`).join('')}</div></div>`
+    return `<div class="zone-card"><div class="zone-head"><div><div class="zone-name">${esc(z.name)}</div><div class="zone-count">${z.teams.length} parejas · ${done}/${z.matches.length} partidos jugados</div></div><span class="pill">${done===z.matches.length?'COMPLETA':'EN JUEGO'}</span></div><div class="table-wrap"><table class="standings"><thead><tr><th>Pareja</th><th>Pts</th><th>PJ</th><th>PG</th><th>Dif. sets</th><th>Dif. games</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<qualifiedCount?'qual-row':''}"><td class="team-cell"><span class="rank ${i<qualifiedCount?'qual':''}">${i+1}</span>${esc(r.team.name)}</td><td style="font-weight:850;color:var(--ink)">${r.stats.points}</td><td>${r.stats.played}</td><td>${r.stats.wins}</td><td>${r.stats.setDiff>0?'+':''}${r.stats.setDiff}</td><td>${r.stats.gameDiff>0?'+':''}${r.stats.gameDiff}</td></tr>`).join('')}</tbody></table></div><div class="zone-match-list"><div class="zone-match-title">Partidos de la zona</div>${[1,2,3].map(r=>`<div class="round-label" style="font-size:9px;font-weight:850;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:10px 0 3px">Ronda ${r}</div>${z.matches.filter(m=>m.round===r).map(m=>matchRow(m)).join('')}`).join('')}</div></div>`
   }).join('')}</div>${zonesComplete()&&!t.bracket?`<div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn btn-accent" data-action="generate-bracket">Zonas completas · Sortear eliminatorias →</button></div>`:t.bracket?`<div class="notice success" style="margin-top:17px;margin-bottom:0">Las zonas ya están cerradas y el sorteo eliminatorio está generado. Podés continuar con los cruces en la pestaña Eliminatorias.</div>`:''}`;
 }
 function scoreEditor(m){
@@ -880,6 +885,15 @@ window.addEventListener('cancha-firebase-error',event=>{
     <div class="modal-actions"><button type="button" class="btn btn-light" id="clubSettingsClose">Cerrar</button><button type="submit" class="btn btn-primary" id="clubSettingsSave">Guardar cambios</button></div>
   </form>
 </dialog>
+<dialog id="appearanceDialog" class="modal" aria-labelledby="appearanceHeading">
+  <div class="modal-head"><h3 id="appearanceHeading">Apariencia</h3><p>Elegí los colores que te resulten más cómodos. Los cambios se aplican al instante.</p></div>
+  <div class="modal-body">
+    <fieldset class="theme-section"><legend>Este administrador</legend><p>Se guarda solo en este dispositivo.</p><div class="theme-grid" id="managerThemes"></div></fieldset>
+    <fieldset class="theme-section desktop-only"><legend>Pantalla HDMI</legend><p>Independiente de la aplicación. También podés cambiarla desde Remoto.</p><div class="theme-grid" id="localHDMIThemes"></div></fieldset>
+    <p class="appearance-status" id="appearanceStatus" role="status" aria-live="polite"></p>
+  </div>
+  <div class="modal-actions"><button class="btn btn-primary" id="appearanceClose" type="button">Listo</button></div>
+</dialog>
 <script src="./club-brand.js"></script>
 <script src="./grilla.js"></script>
 <script src="./publicacion.js"></script>
@@ -887,5 +901,6 @@ window.addEventListener('cancha-firebase-error',event=>{
 <script src="./club-settings.js"></script>
 <script src="./web-manager.js"></script>
 <script src="./hdmi-remote.js"></script>
+<script src="./appearance.js"></script>
 <script type="module" src="./firebase-cloud.js"></script>
 </body></html>
