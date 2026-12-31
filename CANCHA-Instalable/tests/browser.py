@@ -201,7 +201,7 @@ with sync_playwright() as p:
   contrast(page,'.score-table .winner','.match-card')
   contrast(page,'.status-tag.qualified','.status-tag.qualified')
   contrast(page,'.status-tag.eliminated','.status-tag.eliminated')
-  contrast(page,'.status.done','.status.done')
+  contrast(page,'.match-card.finished .status-tag','.match-card.finished .status-tag')
   page.screenshot(path=str(shots/'cancha-windows-oscuro-zonas.png'))
   page.locator('#appearanceBtn').click()
   page.locator('#localHDMIThemes [data-theme="4"]').click()
