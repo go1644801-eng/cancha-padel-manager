@@ -70,7 +70,7 @@ with sync_playwright() as p:
   # Windows: names are converted in the actual persisted record, not just CSS.
   page.locator('.sidebar [data-view=players]').click()
   assert page.locator('#playersList').get_by_text('JUGADOR 0',exact=True).is_visible()
-  page.locator('[data-player-category="p0"]').select_option('7va')
+  page.locator('[data-player-category="p0"]').select_option('7ma')
   assert page.evaluate("testSaved.players.find(p=>p.id==='p0').name")=='JUGADOR 0'
   page.locator('[data-player-category="p0"]').select_option('8va')
 
