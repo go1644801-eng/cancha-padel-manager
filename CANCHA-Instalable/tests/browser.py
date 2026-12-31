@@ -10,9 +10,9 @@ url=f'http://127.0.0.1:{server.server_port}'
 shots=Path(os.environ.get('CANCHA_SCREENSHOTS','test-screenshots'));shots.mkdir(exist_ok=True)
 players=[{'id':'p'+str(i),'name':'Jugador '+str(i),'gender':'M' if i%2==0 else 'F','category':'8va','active':True} for i in range(16)]
 remote={'players':players,'history':[],'tournament':None,'hasData':True}
-mock="window.canchaFirebase={isAdmin:async()=>true,loadState:async()=>("+json.dumps(remote)+"),replaceState:async()=>{},startSync:async()=>{},onAuthStateChanged:fn=>fn({uid:'fake',email:'demo@example.test'}),queueStateSync:()=>{},flushForUpdate:async()=>window.testSyncOK!==false, startBoard:()=>({listen:()=>{},close:()=>{},start:async()=>{}}),watchClub:(fn)=>{window.testClubListener=fn;fn(null);return ()=>{}},saveClub:async(value)=>{window.testClub=value;window.testClubListener(value)}};window.dispatchEvent(new Event('cancha-firebase-ready'));"
+mock="window.canchaFirebase={isAdmin:async()=>true,loadState:async()=>("+json.dumps(remote)+"),replaceState:async()=>{},startSync:async(fn)=>{window.testRemote=fn},onAuthStateChanged:fn=>fn({uid:'fake',email:'demo@example.test'}),queueStateSync:(s)=>{window.testSaved=JSON.parse(JSON.stringify(s))},flushForUpdate:async()=>window.testSyncOK!==false, startBoard:()=>({listen:()=>{},close:()=>{},start:async()=>{}}),watchClub:(fn)=>{window.testClubListener=fn;fn(null);return ()=>{}},saveClub:async(value)=>{window.testClub=value;window.testClubListener(value)}};window.dispatchEvent(new Event('cancha-firebase-ready'));"
 with sync_playwright() as p:
-  browser=p.chromium.launch(headless=True,args=['--no-sandbox'])
+  browser=p.chromium.launch(headless=True,args=['--no-sandbox'],**({'executable_path':os.environ['CANCHA_CHROMIUM']} if os.environ.get('CANCHA_CHROMIUM') else {}))
   page=browser.new_page(viewport={'width':1440,'height':900},service_workers='block')
   errors=[];page.on('pageerror',lambda e:(errors.append(str(e)),print('JS ERROR:',e,flush=True)));page.on('dialog',lambda d:d.accept())
   page.add_init_script('''window.canchaNative={
@@ -125,6 +125,57 @@ with sync_playwright() as p:
   page.set_viewport_size({'width':390,'height':844})
   page.evaluate('go("zones")')
   page.screenshot(path=str(shots/'cancha-zonas-mobile.png'))
+  # Web Manager entry point, authenticated mobile UI, no real Firebase data.
+  mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,service_workers='block')
+  mobile.on('pageerror',lambda e:(errors.append(str(e)),print('MOBILE JS ERROR:',e,flush=True)))
+  mobile.on('dialog',lambda d:d.accept())
+  mobile.add_init_script("""localStorage.setItem('cancha-padel-manager-v3',JSON.stringify({players:[{id:'legacy',name:'NO IMPORTAR'}],history:[],tournament:null}));""")
+  mobile.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
+  # Explicit login gate and a simulated server authorization decision.
+  mobile_mock=mock.replace("onAuthStateChanged:fn=>fn({uid:'fake',email:'demo@example.test'})","onAuthStateChanged:fn=>{window.testAuth=fn;fn(null)},signIn:async()=>window.testAuth({uid:'fake',email:'demo@example.test'}),signOut:async()=>window.testAuth(null)")
+  mobile.route('**/firebase-cloud.js',lambda r:r.fulfill(content_type='text/javascript',body=mobile_mock))
+  mobile.goto(url+'/admin.html',wait_until='domcontentloaded')
+  mobile.wait_for_selector('#cloudLoginButton')
+  assert mobile.locator('#cloudGate').is_visible()
+  assert mobile.locator('#managerApp').evaluate('(el)=>el.inert')
+  mobile.locator('#cloudEmail').fill('demo@example.test')
+  mobile.locator('#cloudPassword').fill('test-password')
+  mobile.locator('#cloudLoginButton').click()
+  mobile.wait_for_function('cloudReady')
+  assert mobile.evaluate("state.players.length")==16
+  assert mobile.evaluate("!state.players.some(p=>p.id==='legacy')")
+  assert mobile.locator('.manager-tabs').is_visible()
+  assert mobile.locator('.manager-tabs [data-view=remote]').is_visible()
+  mobile.locator('.manager-tabs [data-view=remote]').click()
+  assert mobile.locator('#view-remote').is_visible()
+  assert mobile.locator('#remoteShareBtn').is_visible()
+  mobile.locator('.manager-tabs [data-view=overview]').click()
+  mobile.screenshot(path=str(shots/'web-manager-inicio.png'))
+  mobile.locator('[data-action=new-tournament]:visible').first.click()
+  mobile.locator('#tournamentModality').select_option('Mixto')
+  mobile.locator('#tournamentName').fill('Torneo móvil')
+  for i in range(0,16,2):
+    mobile.locator('#draftPlayerA').select_option('p'+str(i))
+    mobile.locator('#draftPlayerB').select_option('p'+str(i+1))
+    mobile.locator('[data-action=add-draft-pair]').click()
+  mobile.locator('#newTournamentForm button[type=submit]').click()
+  mobile.wait_for_selector('.match-card')
+  mobile.screenshot(path=str(shots/'web-manager-zonas.png'))
+  assert mobile.evaluate("testSaved.tournament.name")== 'Torneo móvil'
+  mid=mobile.evaluate('allZoneMatches()[0].id')
+  score=mobile.locator(f'[data-score-match="{mid}"][data-score-set="0"][data-score-side="a"]').first
+  score.fill('6')
+  # Incoming changes don't erase a score being typed.
+  assert mobile.evaluate("testRemote({...state,players:[...state.players,{id:'new',name:'Otra persona'}]})")==False
+  assert score.input_value()=='6'
+  mobile.locator(f'[data-score-match="{mid}"][data-score-set="0"][data-score-side="b"]').first.fill('4')
+  mobile.locator(f'[data-action=save-score][data-id="{mid}"]').first.click()
+  assert mobile.evaluate("testSaved.tournament.zones[0].matches[0].status")=='completed'
+  mobile.evaluate("window.dispatchEvent(new CustomEvent('cancha-cloud-status',{detail:{status:'conflict'}}))")
+  assert mobile.locator('#syncConflictDialog').is_visible()
+  assert mobile.locator('#conflictExport').is_visible()
+  mobile.screenshot(path=str(shots/'web-manager-conflicto.png'))
+  assert mobile.evaluate("document.documentElement.scrollWidth <= window.innerWidth+1")
   assert not errors,errors
   print('Navegador: torneo completo, modal, TB, cuadro y podio OK')
   browser.close()

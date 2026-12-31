@@ -26,7 +26,7 @@ function filesFrom(root,tracked){
     const raw=fs.readFileSync(absolute),gz=gzipSync(raw,{level:9}),hash=digest(gz),url='/'+file.slice(4);
     files[url]=hash;compressed.set(hash,gz);originals.set(url,raw);
   }
-  for(const required of ['/index.html','/pantalla.html','/pantalla.js','/sw.js','/update-ui.js','/icons/club-3mas1.png']){
+  for(const required of ['/index.html','/pantalla.html','/pantalla.js','/sw.js','/update-ui.js','/admin.html','/web-manager.js','/web-manager.css','/sync-manager.js','/qr-admin.svg','/icons/club-3mas1.png']){
     if(!originals.has(required))throw Error('Falta recurso: '+required);
   }
   return {files,compressed,originals};
@@ -65,7 +65,7 @@ async function deploy({token,files,compressed,config,fetcher=fetch,log=console.l
   return release;
 }
 async function verifyPublic(originals,fetcher=fetch){
-  const checks=['/pantalla.html','/pantalla.js','/index.html','/update-ui.js','/icons/club-3mas1.png'];
+  const checks=['/pantalla.html','/pantalla.js','/index.html','/update-ui.js','/admin.html','/web-manager.js','/web-manager.css','/sync-manager.js','/qr-admin.svg','/icons/club-3mas1.png'];
   for(let attempt=0;attempt<12;attempt++){
     try{
       for(const url of checks){
