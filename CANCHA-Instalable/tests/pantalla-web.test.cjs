@@ -94,7 +94,7 @@ test('El despliegue incluye todos los recursos de la pantalla compartida y cambi
   assert.match(html,/id="awardToggle" hidden>Ver cuadro/);
   assert.match(read('pantalla.css'),/\.gold-award|\.metal-cup/);
   const sw=read('sw.js');
-  assert.match(sw,/cancha-padel-manager-v3-4-5-themes1/);
+  assert.match(sw,/cancha-padel-manager-v3-4-5-names1/);
   for(const file of ['themes.js','hdmi-themes.css','manager-themes.css','appearance.js','appearance-init.js','pantalla.html','pantalla.js','pantalla.css','conexion-tv.js','conexion-tv-sdk.js','club-brand.js','club-settings.js','club-settings.css','icons/club-3mas1.png']){
     assert.ok(read(file).length);assert.ok(sw.includes("'"+file+"'"),file);
   }

@@ -23,3 +23,6 @@
 - `python tests/browser.py`: datos ficticios y Firebase simulado; verifica Windows y acceso móvil.
 - El workflow incluye prueba de reglas de Firestore en emulador de proyecto ficticio `demo-cancha-manager`.
 - Las pruebas no usan ni modifican los torneos reales del club.
+
+## Nombres de jugadores
+- Las altas normales y rápidas, las importaciones y las ediciones del padrón guardan el nombre en mayúsculas, conservando tildes y ñ y unificando espacios. La comparación de duplicados y la búsqueda ignoran la capitalización. Los nombres existentes se muestran normalizados sin una migración masiva de Firestore; los identificadores, estadísticas y datos históricos no se alteran. Los torneos nuevos guardan las etiquetas de sus parejas en mayúsculas y la proyección HDMI/web también las muestra así.

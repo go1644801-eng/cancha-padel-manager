@@ -67,6 +67,25 @@ with sync_playwright() as p:
   except Exception:
     print('Mensaje de acceso:',page.locator('#cloudGateMessage').inner_text(),flush=True)
     page.screenshot(path=str(shots/'error-acceso.png'));raise
+  # Windows: names are converted in the actual persisted record, not just CSS.
+  page.locator('.sidebar [data-view=players]').click()
+  assert page.locator('#playersList').get_by_text('JUGADOR 0',exact=True).is_visible()
+  page.locator('[data-player-category="p0"]').select_option('7va')
+  assert page.evaluate("testSaved.players.find(p=>p.id==='p0').name")=='JUGADOR 0'
+  page.locator('[data-player-category="p0"]').select_option('8va')
+
+  page.locator('#playerName').fill('  joSé   núñEz  ')
+  page.locator('#playerGender').select_option('M')
+  page.locator('#playerForm button[type=submit]').click()
+  assert page.evaluate("testSaved.players.some(p=>p.name==='JOSÉ NÚÑEZ')")
+  assert page.evaluate("JSON.parse(localStorage.getItem('cancha-padel-manager-v3')).players.some(p=>p.name==='JOSÉ NÚÑEZ')")
+  page.locator('#playerName').fill('josé núñez')
+  page.locator('#playerGender').select_option('M')
+  page.locator('#playerForm button[type=submit]').click()
+  assert page.evaluate("state.players.filter(p=>playerKey(p.name)==='JOSÉ NÚÑEZ').length")==1
+  assert 'ya está' in page.locator('#toast').inner_text()
+  page.locator('#playerName').fill('')
+  page.locator('.sidebar [data-view=overview]').click()
   page.locator('#clubSettingsBtn').click()
   assert page.locator('#clubName').input_value()=='3+1 PADEL'
   page.locator('#clubName').fill('Club de prueba')
@@ -293,6 +312,14 @@ with sync_playwright() as p:
   mobile.locator('[data-action=new-tournament]:visible').first.click()
   mobile.locator('#tournamentModality').select_option('Mixto')
   mobile.locator('#tournamentName').fill('Torneo móvil')
+  # Web Manager: create a player directly inside the tournament registration.
+  mobile.locator('.quick-add-player summary').click()
+  mobile.locator('#quickPlayerName').fill('  maRía  peÑa ')
+  mobile.locator('#quickPlayerGender').select_option('F')
+  mobile.locator('[data-action=quick-add-player]').click()
+  assert mobile.evaluate("testSaved.players.some(p=>p.name==='MARÍA PEÑA')")
+  assert any('MARÍA PEÑA' in t for t in mobile.locator('#draftPlayerA option').all_text_contents())
+
   for i in range(0,16,2):
     mobile.locator('#draftPlayerA').select_option('p'+str(i))
     mobile.locator('#draftPlayerB').select_option('p'+str(i+1))

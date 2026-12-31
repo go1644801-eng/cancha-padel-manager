@@ -83,8 +83,8 @@ function renderModernZones(t){
         rows.map((r,i)=>{
           const st=D.status(t,z,r.team.id),d=z.decisions?.[r.team.id]||{},id=esc(r.team.id),zone=esc(z.id);
           const third=r.stats.played>=2||D.roundDone(z,2);
-          return '<tr><td class="team-cell"><div><span class="rank">'+(i+1)+'</span>'+esc(r.team.name)+'</div><div class="status-tag '+st+'">'+(c.qualification==='manual'&&!d.qualification&&st!=='pending'?'Sugerida: '+statusLabel[st].toLowerCase():statusLabel[st])+'</div>'+
-          (!lock?'<label class="mini-control">Clasificación <select aria-label="Clasificación de '+esc(r.team.name)+'" data-decision="qualification" data-zone="'+zone+'" data-team="'+id+'">'+opt('auto',c.qualification==='manual'?'Sin confirmar':'Por resultados',d.qualification||'auto')+opt('qualified','Clasificada',d.qualification)+opt('eliminated','Eliminada',d.qualification)+'</select></label>':'')+
+          return '<tr><td class="team-cell"><div><span class="rank">'+(i+1)+'</span>'+esc(playerName(r.team.name))+'</div><div class="status-tag '+st+'">'+(c.qualification==='manual'&&!d.qualification&&st!=='pending'?'Sugerida: '+statusLabel[st].toLowerCase():statusLabel[st])+'</div>'+
+          (!lock?'<label class="mini-control">Clasificación <select aria-label="Clasificación de '+esc(playerName(r.team.name))+'" data-decision="qualification" data-zone="'+zone+'" data-team="'+id+'">'+opt('auto',c.qualification==='manual'?'Sin confirmar':'Por resultados',d.qualification||'auto')+opt('qualified','Clasificada',d.qualification)+opt('eliminated','Eliminada',d.qualification)+'</select></label>':'')+
           (third&&st!=='pending'&&!lock?'<label class="mini-control">Tercer partido <select data-decision="third" data-zone="'+zone+'" data-team="'+id+'" '+(z.matches.some(m=>m.round===3&&m.status==='completed')?'disabled':'')+'>'+opt('auto','Según configuración',d.third===undefined?'auto':'')+opt('yes','Juega',d.third===true?'yes':'')+opt('no','Descansa',d.third===false?'no':'')+'</select></label>':'')+
           '</td><td><strong>'+r.stats.points+'</strong></td><td>'+r.stats.played+'</td><td>'+r.stats.wins+'</td><td>'+r.stats.losses+'</td><td>'+r.stats.setDiff+'</td><td>'+r.stats.gameDiff+'</td></tr>'
         }).join('')+'</tbody></table></div></div><div class="zone-fixtures"><h3>Partidos de la zona</h3><button type="button" class="btn btn-light web-only manager-back-positions" data-manager-jump="positions">Volver a posiciones ↑</button>'+
@@ -107,7 +107,7 @@ function editZones(){
   const t=state.tournament;if(t.bracket||allZoneMatches().some(m=>m.status==='completed'))throw Error('La distribución de zonas está cerrada porque ya hay partidos disputados.');
   const max=Math.floor(t.teams.length/4), zoneName=i=>'Zona '+(i<26?String.fromCharCode(65+i):i+1);
   const countMarkup='<label>Cantidad de zonas <select class="input" id="zoneCount">'+Array.from({length:max},(_,i)=>opt(i+1,String(i+1),t.zones.length)).join('')+'</select></label>';
-  const teamMarkup=(groups)=>'<div class="edit-grid">'+t.teams.map(tm=>'<label>'+esc(tm.name)+'<select class="input" data-zone-team="'+esc(tm.id)+'">'+groups.map(z=>opt(z.id,z.name,z.teams.some(x=>x.id===tm.id)?z.id:'' )).join('')+'</select></label>').join('')+'</div>';
+  const teamMarkup=(groups)=>'<div class="edit-grid">'+t.teams.map(tm=>'<label>'+esc(playerName(tm.name))+'<select class="input" data-zone-team="'+esc(tm.id)+'">'+groups.map(z=>opt(z.id,z.name,z.teams.some(x=>x.id===tm.id)?z.id:'' )).join('')+'</select></label>').join('')+'</div>';
   const initial=teamMarkup(t.zones);
   editDialog('Distribuir parejas en zonas','<p class="subtle">Elegí la cantidad de zonas y cambiá la zona de cada pareja. Cada zona necesita al menos 4 parejas. Los cruces sin resultados se volverán a generar.</p>'+countMarkup+'<div id="zoneAssignments">'+initial+'</div>',()=>{
     const count=Number(byId('zoneCount').value);

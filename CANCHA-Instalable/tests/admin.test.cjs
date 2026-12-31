@@ -49,3 +49,33 @@ test('El respaldo no se solicita por diferencias de orden de campos',()=>{
   assert.equal(run('stateHasLocalOnlyRecords({players:[{id:"x",name:"A"}],history:[],tournament:null},{players:[{name:"A",id:"x"}],history:[],tournament:null})'),false);
   assert.equal(run('stateHasLocalOnlyRecords({players:[{id:"x",name:"B"}],history:[],tournament:null},{players:[{name:"A",id:"x"}],history:[],tournament:null})'),true);
 });
+test('El padrón guarda nombres en mayúsculas, conserva tildes y evita duplicados por capitalización y espacios',()=>{
+  const {run,$}=admin();
+  assert.equal(run("addPlayerRecord('  joSé   núñEz  ','M','8va').player.name"),'JOSÉ NÚÑEZ');
+  assert.equal(run("addPlayerRecord('JOSÉ NÚÑEZ','M','8va').ok"),false);
+  assert.equal(run("addPlayerRecord('Jose\\u0301 Nu\\u0301n\\u0303ez','M','8va').ok"),false);
+  assert.equal(run("addPlayerRecord('    ','M','8va').ok"),false);
+  assert.equal(run("state.players.length"),1);
+  run("renderPlayers()");assert.match($('playersList').innerHTML,/JOSÉ NÚÑEZ/);
+  $('playerSearch').value='josé núñez';run('renderPlayers()');assert.match($('playersList').innerHTML,/JOSÉ NÚÑEZ/);
+  run("addPlayerRecord('María Inés','F','8va');refreshDraftSelectors()");
+  assert.match($('draftPlayerA').innerHTML,/MARÍA INÉS/);
+});
+test('Los datos previos se muestran en mayúsculas sin reescribir el historial; las altas, ediciones e importaciones se normalizan',()=>{
+  const {run,$}=admin();
+  run("state=normalizeState({players:[{id:'old',name:'Ángela Peña',gender:'F',category:'8va'}],history:[{id:'t1',name:'Torneo histórico',teams:[{id:'a',players:['Ángela Peña'],playerIds:['old'],name:'Ángela Peña'}]}],tournament:null});renderPlayers()");
+  assert.match($('playersList').innerHTML,/ÁNGELA PEÑA/);
+  assert.equal(run("state.players[0].name"),'Ángela Peña');
+  assert.equal(run("state.history[0].teams[0].name"),'Ángela Peña');
+  assert.equal(run("addPlayerRecord('ángela PEÑA','F','8va').ok"),false);
+  assert.equal(run("normalizeState(state,{normalizeNames:true}).players[0].name"),'ÁNGELA PEÑA');
+  assert.equal(run("normalizeState(state,{normalizeNames:true}).history[0].name"),'Torneo histórico');
+  assert.equal(run("migrateLegacyState({pairs:[{players:['  ana peña','Ana Peña']}]}).players.length"),1);
+  assert.equal(run("migrateLegacyState({pairs:[{players:['  ana peña']}]}).players[0].name"),'ANA PEÑA');
+  run("state.players.push(...Array.from({length:7},(_,i)=>({id:'p'+i,name:'Jugador '+i,gender:i%2?'F':'M',category:'8va',active:true})));createTournament('Copa Mixta',1,'8va','Mixto',Array.from({length:4},(_,i)=>({playerIds:[state.players[2*i].id,state.players[2*i+1].id]})),{},'strict','María',D.defaults);render()");
+  assert.equal(run("state.tournament.teams[0].players[0]"),'ÁNGELA PEÑA');
+  assert.equal(run("state.tournament.teams[0].playerIds[0]"),'old');
+  assert.equal(run("state.tournament.name"),'Copa Mixta');
+  assert.equal(run("state.tournament.organizer"),'María');
+  assert.match($('zonesContent').innerHTML,/ÁNGELA PEÑA/);
+});

@@ -20,7 +20,7 @@ function fixture(){
 }
 test('Se muestran los sets, desempate y pase libre. Los cruces sin rivales quedan sin ganador',()=>{
   const data=canchaBoard(fixture()), [scored,bye,missing]=data.zones[0].matches;
-  assert.equal(scored.a,'J. Ruiz / I. Gil');assert.equal(scored.winner,'b');
+  assert.equal(scored.a,'J. RUIZ / I. GIL');assert.equal(scored.winner,'b');
   assert.deepEqual(scored.sets,[{a:6,b:3},{a:3,b:6}]);
   assert.deepEqual(scored.superTieBreak,{a:8,b:10});
   assert.equal(bye.winner,'a');assert.equal(missing.winner,null);
@@ -43,10 +43,10 @@ test('La demo se ejecuta de forma aislada, pasa de cuartos a la final y permite 
   assert.equal((output().match(/class="player win"/g)||[]).length,3);
   assert.match(output(),/Por definir/);assert.doesNotMatch(output(),/Pareja campeona/);
   $('step').onclick();
-  assert.equal((output().match(/C\. Luna \/ T\. Paz<\/span>/g)||[]).length,2);
+  assert.equal((output().match(/C\. LUNA \/ T\. PAZ<\/span>/g)||[]).length,2);
   for(let i=0;i<3;i++)$('step').onclick();
-  assert.match(output(),/Pareja campeona<\/small><strong>L\. Pérez \/ J\. Silva/);
-  assert.match(output(),/Pareja subcampeona<\/small><strong>M\. Molina \/ C\. Gil/);
+  assert.match(output(),/Pareja campeona<\/small><strong>L\. PÉREZ \/ J\. SILVA/);
+  assert.match(output(),/Pareja subcampeona<\/small><strong>M\. MOLINA \/ C\. GIL/);
   assert.match(output(),/STB 11–9/);assert.match(output(),/TB 5–7/);assert.match(output(),/metal-cup gold/);assert.match(output(),/metal-cup silver/);
   $('back').onclick();assert.doesNotMatch(output(),/Pareja campeona/);
   $('phase').onclick();assert.match(output(),/Zona A/);

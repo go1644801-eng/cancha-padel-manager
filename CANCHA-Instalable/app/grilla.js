@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const clean=(s,n=70)=>String(s??'').replace(/\s+/g,' ').trim().slice(0,n);
-  function player(s){const parts=clean(s,48).split(' ');return parts.length>1?parts[0][0]+'. '+parts.slice(1).join(' '):parts[0]}
+  function player(s){const parts=clean(s,48).toLocaleUpperCase('es-AR').split(' ');return parts.length>1?parts[0][0]+'. '+parts.slice(1).join(' '):parts[0]}
   const rules=root.CanchaRules || (typeof require==='function'?(require('./deporte.js'),root.CanchaRules):null);
   function board(t){
     if(!t)return null;

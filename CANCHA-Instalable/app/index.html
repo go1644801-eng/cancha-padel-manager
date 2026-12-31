@@ -136,7 +136,7 @@
         <div class="panel" style="margin-bottom:17px">
           <div class="panel-head"><div><div class="panel-title">Agregar jugador al padrón</div><div class="panel-sub">Registralo una sola vez. Su historial individual se conserva aunque cambie de pareja.</div></div></div>
           <form class="roster-form" id="playerForm">
-            <input class="input" id="playerName" maxlength="50" placeholder="Nombre y apellido" autocomplete="off" required>
+            <input class="input" id="playerName" autocapitalize="characters" maxlength="50" placeholder="Nombre y apellido" autocomplete="off" required>
             <select class="input" id="playerGender" required><option value="">Género</option><option value="M">Masculino</option><option value="F">Femenino</option></select>
             <select class="input" id="playerCategory" required><option value="8va">8va</option><option value="7ma">7ma</option><option value="6ta">6ta</option><option value="5ta">5ta</option><option value="4ta">4ta</option><option value="3ra">3ra</option><option value="2da">2da</option><option value="1ra">1ra</option></select>
             <button class="btn btn-primary" type="submit">＋ Agregar jugador</button>
@@ -227,7 +227,7 @@
         <details class="quick-add-player">
           <summary>¿Falta alguien? Agregar jugador al padrón sin salir del torneo</summary>
           <div class="quick-add-grid">
-            <input class="input" id="quickPlayerName" maxlength="50" placeholder="Nombre y apellido">
+            <input class="input" id="quickPlayerName" autocapitalize="characters" maxlength="50" placeholder="Nombre y apellido">
             <select class="input" id="quickPlayerGender"><option value="">Género</option><option value="M">Masculino</option><option value="F">Femenino</option></select>
             <select class="input" id="quickPlayerCategory"><option value="8va">8va</option><option value="7ma">7ma</option><option value="6ta">6ta</option><option value="5ta">5ta</option><option value="4ta">4ta</option><option value="3ra">3ra</option><option value="2da">2da</option><option value="1ra">1ra</option></select>
             <button class="btn btn-light" type="button" data-action="quick-add-player">＋ Guardar jugador</button>
@@ -268,10 +268,13 @@ let activeView='overview';
 let toastTimer=null;
 let draftPairs=[];
 function blankState(){return {players:[],history:[],tournament:null}}
-function playerKey(name){return String(name||'').trim().toLocaleLowerCase('es');}
-function normalizeState(obj){
+// Normalize names, not IDs, categories, the club, or tournament titles.
+function playerName(name){return String(name??'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleUpperCase('es-AR');}
+function playerKey(name){return playerName(name);}
+function playerRecordName(name){return playerName(name)||'JUGADOR';}
+function normalizeState(obj,{normalizeNames=false}={}){
   const clean={players:Array.isArray(obj.players)?obj.players:[],history:Array.isArray(obj.history)?obj.history:[],tournament:obj.tournament||null};
-  clean.players=clean.players.map(p=>({...p,id:p.id||uid(),name:String(p.name||'Jugador'),gender:p.gender||'',category:CATEGORIES.includes(p.category)?p.category:'8va',active:p.active!==false}));
+  clean.players=clean.players.map(p=>({...p,id:p.id||uid(),name:normalizeNames?playerRecordName(p.name):String(p.name||'Jugador'),gender:p.gender||'',category:CATEGORIES.includes(p.category)?p.category:'8va',active:p.active!==false}));
   clean.history=clean.history.map(t=>t);
   if(clean.tournament){
     clean.tournament.teams=(clean.tournament.teams||[]).map(team=>({...team,playerIds:team.playerIds||[],players:team.players||[],name:team.name||((team.players||[]).join(' & '))}));
@@ -287,11 +290,11 @@ function normalizeState(obj){
 }
 function migrateLegacyState(old){
   const players=[];const seen=new Map();
-  const ensure=(name)=>{const key=playerKey(name);if(!key)return null;if(seen.has(key))return seen.get(key);const p={id:uid(),name:String(name).trim(),gender:'',category:'8va',active:true};players.push(p);seen.set(key,p.id);return p.id;};
+  const ensure=(name)=>{const key=playerKey(name);if(!key)return null;if(seen.has(key))return seen.get(key);const p={id:uid(),name:playerRecordName(name),gender:'',category:'8va',active:true};players.push(p);seen.set(key,p.id);return p.id;};
   (old.pairs||[]).forEach(pair=>(pair.players||[]).forEach(ensure));
   let tournament=old.tournament||null;
   if(tournament){
-    tournament.teams=(tournament.teams||[]).map(team=>{const names=team.players||[];const ids=names.map(ensure).filter(Boolean);return {...team,playerIds:ids,players:names,name:team.name||names.join(' & ')};});
+    tournament.teams=(tournament.teams||[]).map(team=>{const names=(team.players||[]).map(playerName);const ids=names.map(ensure).filter(Boolean);return {...team,playerIds:ids,players:names,name:playerName(team.name||names.join(' & '))};});
     tournament.category=tournament.category||'8va';tournament.modality=tournament.modality||'Masculino';
     tournament.settings=tournament.settings||{setsPerMatch:1,qualifiedPerZone:4};
   }
@@ -322,8 +325,8 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function initials(name){return String(name||'').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()}
 function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function allTeams(){return state.tournament?.teams||[]}
-function teamName(id){const t=allTeams().find(x=>x.id===id);return t?t.name:'Por definir'}
-function teamSub(id){const t=allTeams().find(x=>x.id===id);return t?(t.players||[]).join(' / '):''}
+function teamName(id){const t=allTeams().find(x=>x.id===id);return t?playerName(t.name):'Por definir'}
+function teamSub(id){const t=allTeams().find(x=>x.id===id);return t?(t.players||[]).map(playerName).join(' / '):''}
 function clearDraftError(){byId('draftError').hidden=true;byId('draftError').textContent='';['draftPlayerA','draftPlayerB'].forEach(id=>byId(id).removeAttribute('aria-invalid'))}
 function showToast(message,type='info'){
   const dialog=[...document.querySelectorAll('dialog[open]')].pop();
@@ -345,7 +348,7 @@ function createTournament(name,setsPerMatch,category,modality,registrations,sumC
   const categoryLabel=categoryMode==='sum'?`Suma ${sumLimit}`:category;
   const teams=registrations.map(reg=>{
     const players=reg.playerIds.map(id=>state.players.find(p=>p.id===id));
-    return {id:uid(),playerIds:[...reg.playerIds],players:players.map(p=>p.name),name:players.map(p=>p.name).join(' & '),zoneId:null};
+    return {id:uid(),playerIds:[...reg.playerIds],players:players.map(p=>playerRecordName(p.name)),name:players.map(p=>playerRecordName(p.name)).join(' & '),zoneId:null};
   });
   const zones=makeModernZones(teams);
   state.tournament={id:uid(),name:name.trim()||'Torneo de Pádel',category:categoryLabel,categoryMode,modality,organizer:String(organizer).trim().slice(0,70),createdAt:new Date().toISOString(),settings:{setsPerMatch:Number(setsPerMatch)===2?2:1,zoneMatchesPerPair:3,competition:{...competition},zonesPending:competition.zoneDraw==='manual',sumLimit,sumRule,categoryEligibility:categoryEligibility==='any'?'any':'strict'},teams,zones,bracket:null};
@@ -436,22 +439,22 @@ function renderPlayers(){
   const inactiveCount=players.length-activeCount;
   document.getElementById('playerCountPill').textContent=`${activeCount} ACTIVOS · ${inactiveCount} BAJA`;
   document.getElementById('playersSubtitle').textContent=players.length?`${players.length} jugadores registrados · ${activeCount} activos · ${inactiveCount} dados de baja · historial acumulado de todos los torneos`:'Todavía no hay jugadores registrados.';
-  const search=(document.getElementById('playerSearch')?.value||'').trim().toLocaleLowerCase('es');
-  const visible=players.filter(p=>p.name.toLocaleLowerCase('es').includes(search)).sort((a,b)=>{
+  const search=playerKey(document.getElementById('playerSearch')?.value);
+  const visible=players.filter(p=>playerKey(p.name).includes(search)).sort((a,b)=>{
     if((a.active!==false)!==(b.active!==false))return a.active===false?1:-1;
     const sa=getPlayerStats(a.id),sb=getPlayerStats(b.id);
-    return sb.points-sa.points||sb.wins-sa.wins||a.name.localeCompare(b.name,'es');
+    return sb.points-sa.points||sb.wins-sa.wins||playerKey(a.name).localeCompare(playerKey(b.name),'es');
   });
   document.getElementById('playersList').innerHTML=visible.length?`<div class="table-wrap"><table class="roster-table"><thead><tr><th>Jugador</th><th>Categoría</th><th>Género</th><th>Puntos</th><th>Ganados</th><th>Perdidos</th><th>Campeón</th><th>Subcampeón</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>${visible.map(p=>{
     const st=getPlayerStats(p.id);const active=p.active!==false;const hasRecord=playerHasTournamentRecord(p.id);
     const action=active
       ? (hasRecord?`<button class="btn btn-danger" data-action="deactivate-player" data-id="${p.id}" title="Oculta al jugador de futuras inscripciones y conserva su historial">Dar de baja</button>`:`<button class="btn btn-danger" data-action="delete-player" data-id="${p.id}" title="Eliminar definitivamente: no tiene torneos asociados">Eliminar</button>`)
       : `<button class="btn btn-light" data-action="reactivate-player" data-id="${p.id}">Reactivar</button>${hasRecord?'':`<button class="btn btn-danger" data-action="delete-player" data-id="${p.id}">Eliminar</button>`}`;
-    return `<tr><td>${esc(p.name)}</td><td><select class="input category-select" data-player-category="${p.id}" aria-label="Categoría de ${esc(p.name)}">${CATEGORIES.map(c=>`<option value="${c}" ${p.category===c?'selected':''}>${c}</option>`).join('')}</select></td><td><select class="input gender-select" data-player-gender="${p.id}" aria-label="Género de ${esc(p.name)}"><option value="M" ${p.gender==='M'?'selected':''}>Masculino</option><option value="F" ${p.gender==='F'?'selected':''}>Femenino</option><option value="" ${!p.gender?'selected':''}>Sin definir</option></select></td><td class="stat-number-cell">${st.points}</td><td class="stat-number-cell">${st.wins}</td><td>${st.losses}</td><td>${st.titles}</td><td>${st.runnerUp}</td><td><span class="player-status ${active?'active':'inactive'}">${active?'ACTIVO':'BAJA'}</span></td><td><div class="player-actions">${action}</div></td></tr>`;
+    return `<tr><td>${esc(playerRecordName(p.name))}</td><td><select class="input category-select" data-player-category="${p.id}" aria-label="Categoría de ${esc(playerRecordName(p.name))}">${CATEGORIES.map(c=>`<option value="${c}" ${p.category===c?'selected':''}>${c}</option>`).join('')}</select></td><td><select class="input gender-select" data-player-gender="${p.id}" aria-label="Género de ${esc(playerRecordName(p.name))}"><option value="M" ${p.gender==='M'?'selected':''}>Masculino</option><option value="F" ${p.gender==='F'?'selected':''}>Femenino</option><option value="" ${!p.gender?'selected':''}>Sin definir</option></select></td><td class="stat-number-cell">${st.points}</td><td class="stat-number-cell">${st.wins}</td><td>${st.losses}</td><td>${st.titles}</td><td>${st.runnerUp}</td><td><span class="player-status ${active?'active':'inactive'}">${active?'ACTIVO':'BAJA'}</span></td><td><div class="player-actions">${action}</div></td></tr>`;
   }).join('')}</tbody></table></div>`:`<div class="empty-card"><div class="empty-icon">♧</div><h3>${players.length?'No hay coincidencias':'Todavía no hay jugadores'}</h3><p>${players.length?'Probá con otro nombre.':'Agregá a cada jugador una sola vez. Después vas a poder armar parejas distintas para cada torneo.'}</p></div>`;
 }
 function addPlayerRecord(name,gender,category){
-  const clean=String(name||'').trim();if(!clean)return {ok:false,message:'Ingresá el nombre del jugador.'};
+  const clean=playerName(name);if(!clean)return {ok:false,message:'Ingresá el nombre del jugador.'};
   if(state.players.some(p=>playerKey(p.name)===playerKey(clean)))return {ok:false,message:'Ese jugador ya está en el padrón.'};
   if(!['M','F'].includes(gender))return {ok:false,message:'Seleccioná si el jugador es masculino o femenino.'};
   const cat=CATEGORIES.includes(category)?category:'8va';const player={id:uid(),name:clean,gender,category:cat,active:true};state.players.push(player);save();return {ok:true,player};
@@ -471,10 +474,10 @@ function refreshDraftSelectors(){
   const ids=['draftPlayerA','draftPlayerB'];
   ids.forEach(id=>{
     const select=document.getElementById(id);const previous=select.value;
-    select.innerHTML='<option value="">Seleccionar jugador</option>'+state.players.filter(p=>p.active!==false).slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(p=>{
+    select.innerHTML='<option value="">Seleccionar jugador</option>'+state.players.filter(p=>p.active!==false).slice().sort((a,b)=>playerKey(a.name).localeCompare(playerKey(b.name),'es')).map(p=>{
       const pNum=categoryNumber(p.category),tNum=categoryNumber(category);
       const allowed=category==='Suma'||!strict||pNum===null||tNum===null||pNum>=tNum;
-      const label=`${p.name} · ${p.gender==='F'?'Femenino':p.gender==='M'?'Masculino':'Sin género'} · ${p.category}${allowed?'':' · categoría no habilitada'}`;
+      const label=`${playerRecordName(p.name)} · ${p.gender==='F'?'Femenino':p.gender==='M'?'Masculino':'Sin género'} · ${p.category}${allowed?'':' · categoría no habilitada'}`;
       return `<option value="${p.id}" ${allowed?'':'disabled'}>${esc(label)}</option>`;
     }).join('');
     if(state.players.some(p=>p.id===previous)&&!select.querySelector(`option[value="${previous}"]`)?.disabled)select.value=previous;
@@ -494,8 +497,8 @@ function pairEligibilityMessage(a,b,modality,category=selectedTournamentCategory
     if(sumConfig.rule!=='exact'&&total>limit)return `La pareja suma ${total} (${a.category} + ${b.category}) y supera el tope ${limit}.`;
   }else if(categoryEligibility!=='any'){
     const tournamentValue=categoryNumber(category),aValue=categoryNumber(a.category),bValue=categoryNumber(b.category);
-    if(tournamentValue&&aValue&&aValue<tournamentValue)return `${a.name} es ${a.category} y no puede jugar un torneo de ${category}: su categoría es superior. Elegí una categoría de torneo acorde o cambiá la regla.`;
-    if(tournamentValue&&bValue&&bValue<tournamentValue)return `${b.name} es ${b.category} y no puede jugar un torneo de ${category}: su categoría es superior. Elegí una categoría de torneo acorde o cambiá la regla.`;
+    if(tournamentValue&&aValue&&aValue<tournamentValue)return `${playerRecordName(a.name)} es ${a.category} y no puede jugar un torneo de ${category}: su categoría es superior. Elegí una categoría de torneo acorde o cambiá la regla.`;
+    if(tournamentValue&&bValue&&bValue<tournamentValue)return `${playerRecordName(b.name)} es ${b.category} y no puede jugar un torneo de ${category}: su categoría es superior. Elegí una categoría de torneo acorde o cambiá la regla.`;
   }
   return '';
 }
@@ -508,7 +511,7 @@ function updateDraftSummary(){
   if(!count)hint.textContent='Hasta tres rondas por zona. El tercer partido puede ser opcional según los resultados y la configuración.';
   else if(!plan)hint.textContent='Hay '+count+' parejas. Necesitás al menos 4.';
   else hint.textContent=count+' parejas · zonas de '+plan.join(', ')+' · '+categoryLabel+' · '+modality+(count%2?' · Puede haber descansos sin puntos.':'')+(invalid?' · Atención: hay parejas que no cumplen las reglas.':'');
-  document.getElementById('draftPairsList').innerHTML=count?`<div class="draft-pair-list">${draftPairs.map((reg,i)=>{const a=state.players.find(p=>p.id===reg.playerIds[0]),b=state.players.find(p=>p.id===reg.playerIds[1]);const error=pairEligibilityMessage(a,b,modality,category,sumConfig,rule);const na=categoryNumber(a?.category),nb=categoryNumber(b?.category);const detail=category==='Suma'?`${esc(a?.category||'')} (${na??'?'}) + ${esc(b?.category||'')} (${nb??'?'}) = ${(na??0)+(nb??0)} / ${sumConfig.rule==='exact'?'exacta':'tope'} ${sumConfig.limit}`:`${esc(a?.category||'')} / ${esc(b?.category||'')}`;return `<div class="draft-pair-row ${error?'invalid':''}"><div><div class="draft-pair-name">${String(i+1).padStart(2,'0')} · ${esc(a?.name||'Jugador')} + ${esc(b?.name||'Jugador')}</div><div class="draft-pair-meta">${detail}</div>${error?`<div class="draft-pair-error">${esc(error)}</div>`:''}</div><button type="button" class="remove-btn" title="Quitar pareja" data-action="remove-draft-pair" data-id="${reg.id}">×</button></div>`}).join('')}</div>`:'<div class="draft-empty">Todavía no agregaste parejas a este torneo.</div>';
+  document.getElementById('draftPairsList').innerHTML=count?`<div class="draft-pair-list">${draftPairs.map((reg,i)=>{const a=state.players.find(p=>p.id===reg.playerIds[0]),b=state.players.find(p=>p.id===reg.playerIds[1]);const error=pairEligibilityMessage(a,b,modality,category,sumConfig,rule);const na=categoryNumber(a?.category),nb=categoryNumber(b?.category);const detail=category==='Suma'?`${esc(a?.category||'')} (${na??'?'}) + ${esc(b?.category||'')} (${nb??'?'}) = ${(na??0)+(nb??0)} / ${sumConfig.rule==='exact'?'exacta':'tope'} ${sumConfig.limit}`:`${esc(a?.category||'')} / ${esc(b?.category||'')}`;return `<div class="draft-pair-row ${error?'invalid':''}"><div><div class="draft-pair-name">${String(i+1).padStart(2,'0')} · ${esc(playerName(a?.name)||'Jugador')} + ${esc(playerName(b?.name)||'Jugador')}</div><div class="draft-pair-meta">${detail}</div>${error?`<div class="draft-pair-error">${esc(error)}</div>`:''}</div><button type="button" class="remove-btn" title="Quitar pareja" data-action="remove-draft-pair" data-id="${reg.id}">×</button></div>`}).join('')}</div>`:'<div class="draft-empty">Todavía no agregaste parejas a este torneo.</div>';
   document.getElementById('draftPairFeedback').textContent=state.players.length?`Padrón disponible: ${state.players.length} jugadores. Cada jugador puede anotarse una sola vez en este torneo.${category==='Suma'?` Categorías: 8va = 8, 7ma = 7… 1ra = 1. La suma se valida al añadir la pareja.`:''}`:'Todavía no hay jugadores en el padrón. Usá “Agregar jugador al padrón” abajo para comenzar.';
 }
 function openNewTournament(){draftPairs=[];byId('organizerName').value='';clearDraftError();fillNewConfig();document.querySelector('.competition-config').open=false;document.getElementById('tournamentName').value='Torneo de Pádel';document.getElementById('tournamentCategory').value='8va';document.getElementById('tournamentModality').value='Masculino';document.getElementById('setsPerMatch').value='1';document.getElementById('sumLimit').value='12';document.getElementById('sumRule').value='max';document.getElementById('categoryEligibility').value='strict';document.getElementById('quickPlayerName').value='';document.getElementById('quickPlayerGender').value='';document.getElementById('quickPlayerCategory').value='8va';document.querySelector('.quick-add-player').open=false;updateCategoryModeUI();updateDraftSummary();document.getElementById('newDialog').showModal();}
@@ -524,7 +527,7 @@ function renderZones(){
   const currentFormatNote=`${t.teams.length===8&&t.zones.length===1?'Con las 8 parejas de este torneo: si pasan 2, la llave empieza en la final; si pasan 4, empieza en semifinales; si pasan todas, se juegan cuartos, semifinales y final. ':''}${t.teams.length===16&&t.zones.length===2?'Con 16 parejas en dos zonas de 8, clasificando las 4 primeras de cada zona se arma un cuadro de cuartos de final. ':''}`;
   document.getElementById('zonesContent').innerHTML=`<div class="notice">${formatNote}</div>${qualificationPanel}<div class="notice" style="margin-top:-5px">${currentFormatNote}El cuadro se sortea al azar entre las parejas clasificadas.</div><div class="zone-grid">${t.zones.map(z=>{
     const rows=standings(z);const done=z.matches.filter(m=>m.status==='completed').length;const qualifiedCount=qualifierLimitForZone(z);
-    return `<div class="zone-card"><div class="zone-head"><div><div class="zone-name">${esc(z.name)}</div><div class="zone-count">${z.teams.length} parejas · ${done}/${z.matches.length} partidos jugados</div></div><span class="pill">${done===z.matches.length?'COMPLETA':'EN JUEGO'}</span></div><div class="table-wrap"><table class="standings"><thead><tr><th>Pareja</th><th>Pts</th><th>PJ</th><th>PG</th><th>Dif. sets</th><th>Dif. games</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<qualifiedCount?'qual-row':''}"><td class="team-cell"><span class="rank ${i<qualifiedCount?'qual':''}">${i+1}</span>${esc(r.team.name)}</td><td style="font-weight:850;color:var(--ink)">${r.stats.points}</td><td>${r.stats.played}</td><td>${r.stats.wins}</td><td>${r.stats.setDiff>0?'+':''}${r.stats.setDiff}</td><td>${r.stats.gameDiff>0?'+':''}${r.stats.gameDiff}</td></tr>`).join('')}</tbody></table></div><div class="zone-match-list"><div class="zone-match-title">Partidos de la zona</div>${[1,2,3].map(r=>`<div class="round-label" style="font-size:9px;font-weight:850;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:10px 0 3px">Ronda ${r}</div>${z.matches.filter(m=>m.round===r).map(m=>matchRow(m)).join('')}`).join('')}</div></div>`
+    return `<div class="zone-card"><div class="zone-head"><div><div class="zone-name">${esc(z.name)}</div><div class="zone-count">${z.teams.length} parejas · ${done}/${z.matches.length} partidos jugados</div></div><span class="pill">${done===z.matches.length?'COMPLETA':'EN JUEGO'}</span></div><div class="table-wrap"><table class="standings"><thead><tr><th>Pareja</th><th>Pts</th><th>PJ</th><th>PG</th><th>Dif. sets</th><th>Dif. games</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<qualifiedCount?'qual-row':''}"><td class="team-cell"><span class="rank ${i<qualifiedCount?'qual':''}">${i+1}</span>${esc(playerName(r.team.name))}</td><td style="font-weight:850;color:var(--ink)">${r.stats.points}</td><td>${r.stats.played}</td><td>${r.stats.wins}</td><td>${r.stats.setDiff>0?'+':''}${r.stats.setDiff}</td><td>${r.stats.gameDiff>0?'+':''}${r.stats.gameDiff}</td></tr>`).join('')}</tbody></table></div><div class="zone-match-list"><div class="zone-match-title">Partidos de la zona</div>${[1,2,3].map(r=>`<div class="round-label" style="font-size:9px;font-weight:850;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:10px 0 3px">Ronda ${r}</div>${z.matches.filter(m=>m.round===r).map(m=>matchRow(m)).join('')}`).join('')}</div></div>`
   }).join('')}</div>${zonesComplete()&&!t.bracket?`<div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn btn-accent" data-action="generate-bracket">Zonas completas · Sortear eliminatorias →</button></div>`:t.bracket?`<div class="notice success" style="margin-top:17px;margin-bottom:0">Las zonas ya están cerradas y el sorteo eliminatorio está generado. Podés continuar con los cruces en la pestaña Eliminatorias.</div>`:''}`;
 }
 function scoreEditor(m){
@@ -594,18 +597,18 @@ function handleClick(e){
   if(action==='remove-draft-pair'){draftPairs=draftPairs.filter(x=>x.id!==btn.dataset.id);updateDraftSummary();return;}
   if(action==='deactivate-player'){
     const player=state.players.find(p=>p.id===btn.dataset.id);if(!player)return;
-    if(!confirm(`¿Dar de baja a ${player.name}? Ya no aparecerá en nuevas inscripciones, pero conservará sus estadísticas e historial.`))return;
-    player.active=false;save();render();showToast(`${player.name} fue dado de baja. Su historial se conservó.`);return;
+    if(!confirm(`¿Dar de baja a ${playerRecordName(player.name)}? Ya no aparecerá en nuevas inscripciones, pero conservará sus estadísticas e historial.`))return;
+    player.active=false;player.name=playerRecordName(player.name);save();render();showToast(`${playerRecordName(player.name)} fue dado de baja. Su historial se conservó.`);return;
   }
   if(action==='reactivate-player'){
     const player=state.players.find(p=>p.id===btn.dataset.id);if(!player)return;
-    player.active=true;save();render();showToast(`${player.name} volvió a estar disponible para inscripciones.`);return;
+    player.active=true;player.name=playerRecordName(player.name);save();render();showToast(`${playerRecordName(player.name)} volvió a estar disponible para inscripciones.`);return;
   }
   if(action==='delete-player'){
     const player=state.players.find(p=>p.id===btn.dataset.id);if(!player)return;
     if(playerHasTournamentRecord(player.id)){showToast('Este jugador tiene torneos asociados. Usá “Dar de baja” para conservar su historial.');return;}
-    if(!confirm(`¿Eliminar definitivamente a ${player.name} del padrón? Esta acción no se puede deshacer.`))return;
-    state.players=state.players.filter(p=>p.id!==player.id);save();render();showToast(`${player.name} fue eliminado del padrón.`);return;
+    if(!confirm(`¿Eliminar definitivamente a ${playerRecordName(player.name)} del padrón? Esta acción no se puede deshacer.`))return;
+    state.players=state.players.filter(p=>p.id!==player.id);save();render();showToast(`${playerRecordName(player.name)} fue eliminado del padrón.`);return;
   }
   if(action==='quick-add-player'){
     const result=addPlayerRecord(document.getElementById('quickPlayerName').value,document.getElementById('quickPlayerGender').value,document.getElementById('quickPlayerCategory').value);
@@ -623,9 +626,9 @@ document.body.addEventListener('change',e=>{
     const value=e.target.value;state.tournament.settings.qualifiedPerZone=value==='all'?'all':Number(value);if(state.tournament.bracket)state.tournament.bracket=null;save();render();showToast(`Clasifican ${value==='all'?'todas las parejas':`las ${value} primeras`} de cada zona. Volvé a sortear las eliminatorias.`);return;
   }
   const categoryPlayer=e.target.dataset.playerCategory;
-  if(categoryPlayer){const player=state.players.find(p=>p.id===categoryPlayer);if(player){player.category=e.target.value;save();render();showToast(`Categoría de ${player.name} actualizada.`);}return;}
+  if(categoryPlayer){const player=state.players.find(p=>p.id===categoryPlayer);if(player){player.category=e.target.value;player.name=playerRecordName(player.name);save();render();showToast(`Categoría de ${playerRecordName(player.name)} actualizada.`);}return;}
   const genderPlayer=e.target.dataset.playerGender;
-  if(genderPlayer){const player=state.players.find(p=>p.id===genderPlayer);if(player){player.gender=e.target.value;save();render();showToast(`Género de ${player.name} actualizado.`);}return;}
+  if(genderPlayer){const player=state.players.find(p=>p.id===genderPlayer);if(player){player.gender=e.target.value;player.name=playerRecordName(player.name);save();render();showToast(`Género de ${playerRecordName(player.name)} actualizado.`);}return;}
   if(e.target.id==='tournamentModality')updateDraftSummary();
   if(e.target.id==='tournamentCategory'){updateCategoryModeUI();updateDraftSummary();}
   if(['sumLimit','sumRule','categoryEligibility'].includes(e.target.id)){if(e.target.id==='categoryEligibility')refreshDraftSelectors();updateDraftSummary();}
@@ -644,7 +647,7 @@ document.getElementById('newTournamentForm').addEventListener('submit',e=>{
   createTournament(document.getElementById('tournamentName').value,document.getElementById('setsPerMatch').value,category,modality,draftPairs,sumConfig,categoryEligibility,byId('organizerName').value,readConfig(byId('competitionFields')));
   document.getElementById('newDialog').close();draftPairs=[];render();go('zones');showToast('Torneo creado.');if(state.tournament.settings.zonesPending)editZones();
 });
-document.getElementById('importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const obj=JSON.parse(await f.text());let next;if(obj&&Array.isArray(obj.players))next=normalizeState(obj);else if(obj&&Array.isArray(obj.pairs)&&('tournament'in obj))next=migrateLegacyState(obj);else throw new Error('Formato');if(!confirm('Importar este archivo reemplazará el padrón, el historial y el torneo actual de CANCHA. ¿Continuar?'))return;state=next;save();render();showToast('Copia de seguridad importada.');}catch(err){showToast('No se pudo importar el archivo. Revisá que sea una copia de seguridad de CANCHA.');}e.target.value='';});
+document.getElementById('importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const obj=JSON.parse(await f.text());let next;if(obj&&Array.isArray(obj.players))next=normalizeState(obj,{normalizeNames:true});else if(obj&&Array.isArray(obj.pairs)&&('tournament'in obj))next=migrateLegacyState(obj);else throw new Error('Formato');if(!confirm('Importar este archivo reemplazará el padrón, el historial y el torneo actual de CANCHA. ¿Continuar?'))return;state=next;save();render();showToast('Copia de seguridad importada.');}catch(err){showToast('No se pudo importar el archivo. Revisá que sea una copia de seguridad de CANCHA.');}e.target.value='';});
 function exportData(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='cancha-backup-v3-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);showToast('Copia de seguridad descargada.');}
 document.getElementById('mobileMenu').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));
 setupCompetitionForm();setupOrganizerUI();
@@ -760,7 +763,7 @@ async function activateCloudForUser(user){
       // Only offer migration for a genuinely uninitialized cloud. Otherwise
       // never resurrect stale local players or tournaments automatically.
       if(!remote.hasData&&!rawRemote.revision&&confirm('La nube está vacía. ¿Querés importar por primera vez los datos guardados en esta PC?')){
-        merged=local;await window.canchaFirebase.replaceState(merged);
+        local.players=local.players.map(p=>({...p,name:playerRecordName(p.name)}));merged=local;await window.canchaFirebase.replaceState(merged);
       }
     }
     if(cloudAuthHandledUser!==user.uid)return;
