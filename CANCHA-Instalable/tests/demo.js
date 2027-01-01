@@ -12,7 +12,11 @@
   ];
   const $=id=>document.getElementById(id);
   let step=3;
-  let child,mode='bracket';
+  let child,mode='bracket',theme=0;
+  function updateTheme(){
+    CanchaThemes.apply(document.documentElement,'hdmi',theme);
+    if(child&&!child.closed)CanchaThemes.apply(child.document.documentElement,'hdmi',theme);
+  }
   function draw(){
     let n=0;
     function match(teamA,teamB){
@@ -45,7 +49,9 @@
     if(child&&!child.closed&&child.screenBoard)child.screenBoard.show(board);
   }
   window.screenBoard.connection('Demostración');
-  $('demoActions').innerHTML='<button id="phase">Ver zonas</button><button id="back" aria-label="Resultado anterior">↶</button><button id="step" class="primary">Siguiente resultado</button><button id="tv">Abrir TV</button>';
+  $('demoActions').innerHTML='<button id="phase">Ver zonas</button><button id="back" aria-label="Resultado anterior">↶</button><button id="step" class="primary">Siguiente resultado</button><button id="tv">Abrir TV</button><select id="demoTheme" aria-label="Tema de prueba"></select>';
+  CanchaThemes.palettes.forEach(p=>$('demoTheme').add(new Option(p.name,String(p.id))));
+  $('demoTheme').onchange=()=>{theme=Number($('demoTheme').value);updateTheme()};
   $('step').onclick=()=>{mode='bracket';step=(step+1)%8;draw()};
   $('back').onclick=()=>{mode='bracket';step=Math.max(0,step-1);draw()};
   $('phase').onclick=()=>{mode=mode==='zones'?'bracket':'zones';draw()};
@@ -61,7 +67,7 @@
     viewer.textContent=$('viewer').textContent;
     child.document.body.append(viewer);
     child.screenBoard.connection('Demostración');
-    draw();
+    updateTheme();draw();
   };
   addEventListener('pagehide',()=>{if(child&&!child.closed)child.close()});
   draw();

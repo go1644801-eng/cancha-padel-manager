@@ -1,7 +1,7 @@
 // El cargador de la pantalla usa sintaxis compatible con navegadores antiguos.
 (function(){
   var show=window.screenBoard.show,connection=window.screenBoard.connection,brand=window.screenBoard.brand;
-  if(window.canchaDisplay){connection('Pantalla local',true);window.canchaDisplay.watch(function(data){show(data,'Se cerró la transmisión local.')});return}
+  if(window.canchaDisplay){connection('Pantalla local',true);window.canchaDisplay.watch(function(data){show(data,'Se cerró la transmisión local.')});if(window.canchaDisplay.watchCommands)window.canchaDisplay.watchCommands(window.screenBoard.control);return}
   var match=location.search.match(/[?&]local=([^&]+)/),local=match&&decodeURIComponent(match[1]);
   if(local){
     if(!window.BroadcastChannel){connection('Sin conexión');show(null,'Abrí la pantalla con un navegador actualizado.');return}

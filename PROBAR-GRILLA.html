@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1726">
 <link rel="icon" href="data:,">
-<title>CANCHA 3.4.4 · Prueba local</title>
+<title>CANCHA 3.4.5 · Prueba local</title>
 <style>*{box-sizing:border-box}
 :root{--mint:#61efbb;--muted:#a6bdd2;--gold:#ffda7c;--line:#486680;--gap:3.3vw;color-scheme:dark}
 body{background:radial-gradient(ellipse at 100% 40%,#113446 0,transparent 56%),#0a1626;color:#f2f7ff;font-family:"Segoe UI",Arial,sans-serif;margin:0;padding:0 3.3vw;height:100vh;height:100dvh;display:grid;grid-template-rows:14% minmax(0,1fr) 10%;font-variant-numeric:tabular-nums}
@@ -117,6 +117,45 @@ button:disabled{opacity:.45}
  .brand{font-size:19px;gap:8px}.club-logo{width:52px;height:52px;min-width:0;min-height:0}
  #clubBrandName{max-width:50vw}.heading{flex:0 0 100%}.title-line{gap:6px}#organizer{font-size:13px}.footer-info{width:100%}
 }
+/* HDMI-only presentation: public web controls and layout remain unchanged. */
+.hdmi-presentation #board{overflow:auto;min-height:0;scrollbar-width:thin}
+.hdmi-presentation:not(.hdmi-controls):not(.hdmi-pointer) footer nav,
+.hdmi-presentation:not(.hdmi-controls):not(.hdmi-pointer) #awardToggle,
+.hdmi-presentation:not(.hdmi-controls):not(.hdmi-pointer) #fullscreen{visibility:hidden}
+.hdmi-presentation:not(.hdmi-pointer){cursor:none}
+.hdmi-welcome{margin:auto;text-align:center;display:grid;gap:16px;padding:24px;width:100%;justify-items:center}
+.hdmi-welcome h2{font-size:clamp(24px,4vw,52px);color:var(--mint);letter-spacing:.06em}
+.hdmi-welcome strong{font-size:clamp(36px,6vw,88px);line-height:1.15;color:#f2f7ff;overflow-wrap:anywhere}
+.hdmi-welcome p{font-size:clamp(16px,2vw,30px);color:var(--muted)}
+</style>
+<style>/* Only the HDMI renderer ever sets data-hdmi-theme. Public web stays classic. */
+html[data-hdmi-theme="light"]{color-scheme:light;--tv-bg:#eef3f8;--tv-glow:#dbe6ee;--tv-card:#fff;--tv-meta:#e0ebf3;--tv-win:#dcefe5;--tv-ink:#20374b;--muted:#4d657a;--mint:#12634f;--gold:#805b13;--line:#7892a5;--tv-line:#bdcedb;--tv-bad:#9b3048;--tv-button:#e1ebf3;--tv-button-ink:#20374b;--tv-silver:#43586e}
+html[data-hdmi-theme="dark"]{--tv-bg:#13171e;--tv-glow:#242d37;--tv-card:#252c36;--tv-meta:#1e252e;--tv-win:#23463e;--tv-ink:#f3f7fa;--muted:#c0ccd9;--mint:#a7dfd4;--gold:#ffda7c;--line:#77899c;--tv-line:#526171;--tv-bad:#ffb9c1;--tv-button:#303b47;--tv-button-ink:#eef5fb;--tv-silver:#dbe5ed}
+html[data-hdmi-theme="rose"]{--tv-bg:#301e2d;--tv-glow:#59334c;--tv-card:#4a3043;--tv-meta:#3c2638;--tv-win:#62384e;--tv-ink:#fff5fa;--muted:#ecd1e1;--mint:#ffc2dc;--gold:#ffdb8b;--line:#a97896;--tv-line:#80566e;--tv-bad:#ffbec4;--tv-button:#503448;--tv-button-ink:#fff4fa;--tv-silver:#e9dce8}
+html[data-hdmi-theme="lavender"]{--tv-bg:#252039;--tv-glow:#42365d;--tv-card:#3d3454;--tv-meta:#302845;--tv-win:#51416d;--tv-ink:#faf6ff;--muted:#e0d5f2;--mint:#d6c3ff;--gold:#ffdb8b;--line:#8d7ba8;--tv-line:#716087;--tv-bad:#ffc0cb;--tv-button:#493c60;--tv-button-ink:#faf6ff;--tv-silver:#e4deef}
+html[data-hdmi-theme="ocean"]{--tv-bg:#102c40;--tv-glow:#214d68;--tv-card:#1c4059;--tv-meta:#143449;--tv-win:#24566c;--tv-ink:#f0faff;--muted:#c5ddec;--mint:#a4dfff;--gold:#ffdc86;--line:#6796b1;--tv-line:#4c7893;--tv-bad:#ffc0ca;--tv-button:#294c63;--tv-button-ink:#eef9ff;--tv-silver:#dbeaf4}
+html[data-hdmi-theme="forest"]{--tv-bg:#142d26;--tv-glow:#345744;--tv-card:#284539;--tv-meta:#1e372e;--tv-win:#35604a;--tv-ink:#f2fcf4;--muted:#c8e0d2;--mint:#b8edbb;--gold:#ffe09a;--line:#719c82;--tv-line:#517561;--tv-bad:#ffc0cb;--tv-button:#325344;--tv-button-ink:#f0faf3;--tv-silver:#dcece2}
+html[data-hdmi-theme="sand"]{--tv-bg:#33271e;--tv-glow:#594431;--tv-card:#4c3d30;--tv-meta:#3b3025;--tv-win:#65513b;--tv-ink:#fff9ef;--muted:#eddecc;--mint:#f5d7a5;--gold:#ffe49b;--line:#a58d6c;--tv-line:#846b51;--tv-bad:#ffc0c9;--tv-button:#594637;--tv-button-ink:#fff8eb;--tv-silver:#e3ded7}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) body{background:radial-gradient(ellipse at 100% 40%,var(--tv-glow) 0,transparent 56%),var(--tv-bg);color:var(--tv-ink)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) :is(header,footer,.heading,.match,.player+.player,.public-table td,.public-table th){border-color:var(--tv-line)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) :is(h2,.public-table,.hdmi-welcome strong){color:var(--tv-ink)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) :is(.brand,#organizer,.award-screen h2,.gold-award strong){color:var(--gold)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) :is(.match,.award-item){background:var(--tv-card);border-color:var(--tv-line)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) :is(.meta,.public-table th){background:var(--tv-meta);color:var(--muted)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) .player.win{background:var(--tv-win);color:var(--mint)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) :is(.player.unknown,.award-item small,.award-result,.powered-by){color:var(--muted)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) .final .match{border-color:var(--gold)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) .final .meta{color:var(--gold)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) #connection{background:var(--tv-meta);border-color:var(--tv-line)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) #connection.live{color:var(--mint);background:var(--tv-win)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) :is(button,button:hover,button:focus-visible){background:var(--tv-button);color:var(--tv-button-ink);border-color:var(--tv-line)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) button:focus-visible{outline:2px solid var(--mint)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) .silver-award strong{color:var(--tv-silver)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) .public-status{color:var(--gold)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) .public-status.qualified{color:var(--mint)}
+html[data-hdmi-theme]:not([data-hdmi-theme="classic"]) .public-status.eliminated{color:var(--tv-bad)}
+
+#demoTheme{max-width:12em;background:var(--tv-button,#182c3f);color:var(--tv-button-ink,#e0ebf6);border:1px solid var(--tv-line,#3a566d);border-radius:.65em;padding:.55em .65em;font:inherit}
 </style>
 </head>
 <body>
@@ -132,6 +171,33 @@ button:disabled{opacity:.45}
   <button id="awardToggle" hidden>Ver cuadro</button><div id="demoActions"></div>
   <button id="fullscreen" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Pantalla completa</span></button>
 </footer>
+<script>/* The numeric IDs are part of the HDMI protocol. Never reorder or reuse them. */
+(function(root){
+  'use strict';
+  var palettes=[
+    {id:0,key:'classic',name:'CANCHA clásico',manager:['#f4f6f9','#ffffff','#101a2c','#5bd6b0'],hdmi:['#0a1626','#192e44','#61efbb','#ffda7c']},
+    {id:1,key:'light',name:'Claro',manager:['#f0f3f6','#ffffff','#293b50','#80b8dc'],hdmi:['#eef3f8','#ffffff','#12634f','#805b13']},
+    {id:2,key:'dark',name:'Oscuro',manager:['#111820','#202b36','#101820','#8ad7c3'],hdmi:['#13171e','#252c36','#a7dfd4','#ffda7c']},
+    {id:3,key:'rose',name:'Rosa suave',manager:['#f8eef2','#fffafd','#48283c','#edb5ca'],hdmi:['#301e2d','#4a3043','#ffc2dc','#ffdb8b']},
+    {id:4,key:'lavender',name:'Lavanda',manager:['#f3effa','#fefcff','#383050','#c9b7eb'],hdmi:['#252039','#3d3454','#d6c3ff','#ffdb8b']},
+    {id:5,key:'ocean',name:'Azul océano',manager:['#eaf3f8','#fafdff','#163c56','#91d3ee'],hdmi:['#102c40','#1c4059','#a4dfff','#ffdc86']},
+    {id:6,key:'forest',name:'Verde bosque',manager:['#edf4ec','#fcfefb','#244739','#a9d6b5'],hdmi:['#142d26','#284539','#b8edbb','#ffe09a']},
+    {id:7,key:'sand',name:'Arena',manager:['#f6f1e8','#fffdf8','#4d3c30','#e6cb99'],hdmi:['#33271e','#4c3d30','#f5d7a5','#ffe49b']}
+  ];
+  function valid(id){return Number.isInteger(id)&&id>=0&&id<palettes.length}
+  function normalize(id){return valid(id)?id:0}
+  function apply(element,scope,id){
+    if(scope!=='manager'&&scope!=='hdmi')throw Error('Ámbito de tema no válido.');
+    var theme=palettes[normalize(id)];
+    if(element&&element.setAttribute)element.setAttribute('data-'+scope+'-theme',theme.key);
+    return theme;
+  }
+  palettes.forEach(function(p){Object.freeze(p.manager);Object.freeze(p.hdmi);Object.freeze(p)});
+  var api=Object.freeze({palettes:Object.freeze(palettes),valid:valid,normalize:normalize,apply:apply});
+  root.CanchaThemes=api;
+  if(typeof module!=='undefined')module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+</script>
 <script>// Shared, backward-compatible identity for the public and local displays.
 (function(root){
   'use strict';
@@ -168,6 +234,34 @@ button:disabled{opacity:.45}
     else if(logo.removeAttribute)logo.removeAttribute('src');
   }
   var pages=[],page=0,paused=false,activeMode='',timer,board,awardKey='';
+  var hdmi=!!window.canchaDisplay,rotation=hdmi?15:12,zoom=100,controls=false,theme=0,welcome=false,pointerTimer;
+  function kind(p){return !p?'empty':p.award?'award':p.tree?'draw':p.standings?'positions':'matches'}
+  function status(){
+    var p=pages[page],view=welcome?'welcome':kind(p);
+    return {page:pages.length?page+1:0,pages:pages.length,view:view,
+      title:welcome?'Bienvenida':p?(p.award?'Premiación':p.tree?'Cuadro eliminatorio':p.name):'Sin partidos',
+      paused:paused,speed:rotation,zoom:zoom,controls:controls,theme:theme,
+      positions:pages.some(function(x){return kind(x)==='positions'}),
+      matches:pages.some(function(x){return kind(x)==='matches'}),
+      draw:pages.some(function(x){return kind(x)==='draw'}),
+      award:pages.some(function(x){return kind(x)==='award'})};
+  }
+  function report(){if(hdmi&&window.canchaDisplay.report)window.canchaDisplay.report(status())}
+  function presentation(){
+    if(!hdmi||!document.body)return;
+    window.CanchaThemes.apply(document.documentElement,'hdmi',theme);
+    document.body.classList.add('hdmi-presentation');
+    document.body.classList.toggle('hdmi-controls',controls);
+    if($('board').style)$('board').style.zoom=String(zoom/100);
+  }
+  if(hdmi&&document.body){
+    presentation();
+    document.addEventListener('mousemove',function(){
+      document.body.classList.add('hdmi-pointer');
+      clearTimeout(pointerTimer);
+      pointerTimer=setTimeout(function(){document.body.classList.remove('hdmi-pointer')},5000);
+    });
+  }
   function matchup(m,index,final){
     function side(key){
       var won=m.winner===key,name=m[key]||(m.status==='bye'?'Pase libre':'Por definir');
@@ -192,7 +286,11 @@ button:disabled{opacity:.45}
     return '<section class="sheet positions-sheet"><h2>'+esc(p.name)+'</h2><div class="public-table-wrap"><table class="public-table"><thead><tr><th>Pareja</th><th>Pts</th><th>PJ</th><th>PG</th><th>PP</th><th>Dif. S</th><th>Dif. G</th><th>Estado</th></tr></thead><tbody>'+p.standings.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.points)+'</td><td>'+esc(r.played)+'</td><td>'+esc(r.wins)+'</td><td>'+esc(r.losses)+'</td><td>'+esc(r.setDiff)+'</td><td>'+esc(r.gameDiff)+'</td><td><span class="public-status '+(r.status==='qualified'?'qualified':r.status==='eliminated'?'eliminated':'pending')+'">'+(r.status==='qualified'?'Clasificada':r.status==='eliminated'?'Eliminada':'En definición')+'</span></td></tr>'}).join('')+'</tbody></table></div></section>';
   }
   function paint(){
-    var p=pages[page];if(!p)return;var output='';
+    if(welcome){
+      $('board').innerHTML='<section class="hdmi-welcome"><h2>Bienvenidos</h2><strong>'+esc(board&&board.name||'CANCHA · Pádel')+'</strong><p>'+esc(board?[board.category,board.modality].filter(Boolean).join(' · '):'')+'</p></section>';
+      $('info').textContent='Bienvenida';$('rotate').textContent='Reanudar';awardKey='';report();return;
+    }
+    var p=pages[page];if(!p){report();return}var output='';
     if(p.award)output=award(p.award);
     else if(p.tree)output=p.tree.map(column).join('');
     else if(p.standings)output=table(p);
@@ -207,16 +305,23 @@ button:disabled{opacity:.45}
     $('info').textContent=p.award?'Torneo finalizado':(pages.length>1?(page+1)+' / '+pages.length+'  ·  ':'')+played+' de '+total+' partidos jugados';
     $('pages').hidden=pages.length<2;$('rotate').textContent=paused?'Reanudar':'Pausar';
     if($('awardToggle')){$('awardToggle').hidden=!pages.some(function(x){return !!x.award});$('awardToggle').textContent=p.award?'Ver cuadro':'Ver premiación'}
-    fit();
+    fit();report();
   }
   function fit(){
     var list=document.querySelectorAll('.name, .award-item strong, h1');
     for(var i=0;i<list.length;i++){var el=list[i];el.style.fontSize='';var start=parseFloat(getComputedStyle(el).fontSize);if(el.scrollWidth>el.clientWidth)el.style.fontSize=Math.max(start*.62,start*el.clientWidth/el.scrollWidth-.4)+'px'}
   }
-  function cycle(){clearInterval(timer);if(pages.length>1&&!paused)timer=setInterval(function(){move(1)},12000)}
-  function move(step){if(!pages.length)return;page=(page+step+pages.length)%pages.length;paint()}
+  function cycle(){clearInterval(timer);if(pages.length>1&&!paused&&!welcome)timer=setInterval(function(){move(1)},rotation*1000)}
+  function move(step){if(!pages.length)return;welcome=false;page=(page+step+pages.length)%pages.length;if(hdmi&&pages[page].award){paused=true;cycle()}paint()}
   function show(data,emptyMessage){
-    board=data;if(board&&board.clubBrand)brand(board.clubBrand);emptyMessage=emptyMessage||'Todavía no hay una grilla publicada.';
+    board=data;
+    if(hdmi&&board&&board.hdmiPrefs){
+      var prefs=board.hdmiPrefs;
+      if(Number.isInteger(prefs.speed)&&prefs.speed>=5&&prefs.speed<=60)rotation=prefs.speed;
+      if(Number.isInteger(prefs.zoom)&&prefs.zoom>=75&&prefs.zoom<=150)zoom=prefs.zoom;
+      controls=prefs.controls===true;theme=window.CanchaThemes.normalize(prefs.theme);presentation();cycle();
+    }
+    if(board&&board.clubBrand)brand(board.clubBrand);emptyMessage=emptyMessage||'Todavía no hay una grilla publicada.';
     $('title').textContent=board?board.name:'Grilla del torneo';
     var organizer=board&&((board.zones||[])[0]||(board.rounds||[])[0]);
     $('category').textContent=board?[board.category,board.modality].filter(Boolean).join('   ·   '):'';
@@ -237,21 +342,23 @@ button:disabled{opacity:.45}
         rounds.slice(0,-3).forEach(function(r){if(r.matches.some(function(m){return m.status==='pending'}))sheets(r,'')});
         pages.push({tree:rounds.slice(-3)});
         if(last&&last.status==='completed'&&last.winner&&finalGroup.showBracket)pages.push({award:last});
-      }else zones.forEach(function(z){
+      }
+      if(!rounds.length||hdmi)zones.forEach(function(z){
         if(z.standings&&z.standings.length)for(var i=0;i<z.standings.length;i+=8)pages.push({name:'Posiciones · '+z.name,standings:z.standings.slice(i,i+8),all:z.matches});
         sheets(z,'Fase de zonas · ');
       });
     }
     var mode=JSON.stringify([board&&board.name,board&&board.rounds.length,pages.map(function(p){return p.award?'award':p.tree?'tree':p.name})]);
-    if(activeMode!==mode){activeMode=mode;page=0;paused=pages.some(function(p){return !!p.award});cycle()}
+    if(activeMode!==mode){activeMode=mode;page=0;welcome=false;paused=pages.some(function(p){return !!p.award});cycle()}
     if(!pages.length){awardKey='';$('pages').hidden=true;if($('awardToggle'))$('awardToggle').hidden=true;$('info').textContent='CANCHA · Pádel';$('board').innerHTML='<p class="empty">'+esc(board?'Esperando los primeros cruces…':emptyMessage)+'</p>'}
     else{if(page>=pages.length)page=0;paint()}
+    if(!pages.length){welcome=false;report()}
   }
   function connection(label,live){$('connection').textContent=label;$('connection').classList.toggle('live',!!live)}
   $('previous').onclick=function(){move(-1);cycle()};
   $('next').onclick=function(){move(1);cycle()};
-  $('rotate').onclick=function(){paused=!paused;cycle();paint()};
-  if($('awardToggle'))$('awardToggle').onclick=function(){var wantAward=!pages[page].award;for(var i=0;i<pages.length;i++)if(wantAward?pages[i].award:pages[i].tree){page=i;break}paused=true;cycle();paint()};
+  $('rotate').onclick=function(){paused=!paused;if(!paused)welcome=false;cycle();paint()};
+  if($('awardToggle'))$('awardToggle').onclick=function(){var wantAward=welcome||!pages[page].award;welcome=false;for(var i=0;i<pages.length;i++)if(wantAward?pages[i].award:pages[i].tree){page=i;break}paused=true;cycle();paint()};
   $('fullscreen').onclick=function(){
     try{
       if(window.canchaDisplay)return window.canchaDisplay.toggle();
@@ -262,7 +369,30 @@ button:disabled{opacity:.45}
     }catch(e){$('fullscreen').textContent='Usá F11 o el menú del navegador'}
   };
   document.addEventListener('fullscreenchange',function(){$('fullscreen').querySelector('span').textContent=document.fullscreenElement?'Salir':'Pantalla completa'});
-  addEventListener('resize',fit);window.screenBoard={show:show,connection:connection,brand:brand};
+  function control(cmd){
+    if(!hdmi)throw Error('Solo disponible en HDMI.');
+    var action=cmd.action,value=cmd.value;
+    if(action==='theme'&&window.CanchaThemes.valid(value)){theme=value;presentation();report();return}
+    if(action==='speed'&&Number.isInteger(value)&&value>=5&&value<=60){rotation=value;cycle();report();return}
+    if(action==='zoom'&&Number.isInteger(value)&&value>=75&&value<=150){zoom=value;presentation();fit();report();return}
+    if(action==='controls'&&(value===0||value===1)){controls=value===1;presentation();report();return}
+    if(!board)throw Error('No hay torneo en la pantalla.');
+    if(action==='previous'||action==='next'){if(!pages.length)throw Error('Todavía no hay partidos.');move(action==='next'?1:-1);cycle();return}
+    if(action==='paused'&&(value===0||value===1)){paused=value===1;if(!paused)welcome=false;cycle();paint();return}
+    if(action==='welcome'){welcome=true;paused=true;cycle();paint();return}
+    if(action==='page'&&Number.isInteger(value)&&value>=1&&value<=pages.length){page=value-1;welcome=false;paused=true;cycle();paint();return}
+    if(['positions','matches','draw','award'].indexOf(action)!==-1){
+      for(var i=0;i<pages.length;i++)if(kind(pages[i])===action){page=i;welcome=false;paused=true;cycle();paint();return}
+      throw Error('Esa vista todavía no está disponible.');
+    }
+    if(action==='scrollUp'||action==='scrollDown'){
+      var wrap=$('board').querySelector('.public-table-wrap'),el=wrap&&wrap.scrollHeight>wrap.clientHeight?wrap:$('board');
+      if(el.scrollBy)el.scrollBy({top:(action==='scrollDown'?1:-1)*Math.max(100,el.clientHeight*.65),behavior:'smooth'});
+      return
+    }
+    throw Error('Comando no disponible en la pantalla.');
+  }
+  addEventListener('resize',fit);window.screenBoard={show:show,connection:connection,brand:brand,status:status,control:control};
 })();
 </script>
 <script>// Reglas de los americanos. También se usan en la pantalla pública.
@@ -426,7 +556,7 @@ button:disabled{opacity:.45}
 (function(root){
   'use strict';
   const clean=(s,n=70)=>String(s??'').replace(/\s+/g,' ').trim().slice(0,n);
-  function player(s){const parts=clean(s,48).split(' ');return parts.length>1?parts[0][0]+'. '+parts.slice(1).join(' '):parts[0]}
+  function player(s){const parts=clean(s,48).toLocaleUpperCase('es-AR').split(' ');return parts.length>1?parts[0][0]+'. '+parts.slice(1).join(' '):parts[0]}
   const rules=root.CanchaRules || (typeof require==='function'?(require('./deporte.js'),root.CanchaRules):null);
   function board(t){
     if(!t)return null;
@@ -475,7 +605,11 @@ button:disabled{opacity:.45}
   ];
   const $=id=>document.getElementById(id);
   let step=3;
-  let child,mode='bracket';
+  let child,mode='bracket',theme=0;
+  function updateTheme(){
+    CanchaThemes.apply(document.documentElement,'hdmi',theme);
+    if(child&&!child.closed)CanchaThemes.apply(child.document.documentElement,'hdmi',theme);
+  }
   function draw(){
     let n=0;
     function match(teamA,teamB){
@@ -508,7 +642,9 @@ button:disabled{opacity:.45}
     if(child&&!child.closed&&child.screenBoard)child.screenBoard.show(board);
   }
   window.screenBoard.connection('Demostración');
-  $('demoActions').innerHTML='<button id="phase">Ver zonas</button><button id="back" aria-label="Resultado anterior">↶</button><button id="step" class="primary">Siguiente resultado</button><button id="tv">Abrir TV</button>';
+  $('demoActions').innerHTML='<button id="phase">Ver zonas</button><button id="back" aria-label="Resultado anterior">↶</button><button id="step" class="primary">Siguiente resultado</button><button id="tv">Abrir TV</button><select id="demoTheme" aria-label="Tema de prueba"></select>';
+  CanchaThemes.palettes.forEach(p=>$('demoTheme').add(new Option(p.name,String(p.id))));
+  $('demoTheme').onchange=()=>{theme=Number($('demoTheme').value);updateTheme()};
   $('step').onclick=()=>{mode='bracket';step=(step+1)%8;draw()};
   $('back').onclick=()=>{mode='bracket';step=Math.max(0,step-1);draw()};
   $('phase').onclick=()=>{mode=mode==='zones'?'bracket':'zones';draw()};
@@ -524,7 +660,7 @@ button:disabled{opacity:.45}
     viewer.textContent=$('viewer').textContent;
     child.document.body.append(viewer);
     child.screenBoard.connection('Demostración');
-    draw();
+    updateTheme();draw();
   };
   addEventListener('pagehide',()=>{if(child&&!child.closed)child.close()});
   draw();

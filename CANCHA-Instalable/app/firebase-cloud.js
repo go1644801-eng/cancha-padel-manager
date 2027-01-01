@@ -11,11 +11,10 @@ import {
   getFirestore,
   collection,
   doc,
-  getDoc, setDoc,
-  getDocs,
+  getDocFromServer, setDoc,
+  getDocsFromServer,
   onSnapshot,
-  runTransaction, serverTimestamp,
-  writeBatch
+  runTransaction, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 // La configuración web de Firebase identifica al proyecto; no contiene una contraseña de administrador.
@@ -31,152 +30,144 @@ const firebaseConfig = {
 let db;
 let auth;
 let publication=null;
-let playerCache = new Map();
-let tournamentCache = new Map();
-let stopPlayers = null;
-let stopTournaments = null;
-let applyTimer = null;
-let syncTimer = null;
-let pendingState = null;
-let syncInProgress = false;
-let lastSyncError = null;
-
-function emitStatus(status, detail = '') {
-  window.dispatchEvent(new CustomEvent('cancha-cloud-status', { detail: { status, detail } }));
+const S=window.CanchaSync;
+let baseline=null,revision=0,stopRevision=null,applyTimer=null,syncTimer=null;
+let pendingState=null,syncInProgress=false,lastSyncError=null,blocked=false;
+let refreshInProgress=false,refreshAgain=false,session=0,remoteCallback=null,deferredRemote=null;
+function emitStatus(status,detail=''){
+  window.dispatchEvent(new CustomEvent('cancha-cloud-status',{detail:{status,detail}}));
 }
-function clone(value) { return JSON.parse(JSON.stringify(value)); }
-function hasData(state) {
-  return !!(state && ((state.players || []).length || (state.history || []).length || state.tournament));
+const revisionRef=()=>doc(db,'managerState','revision');
+function revisionOf(snapshot){
+  const value=snapshot.data()?.revision??0;
+  if(!Number.isSafeInteger(value)||value<0)throw Error('Revisión de nube inválida.');
+  return value;
 }
-function mapsFromState(state) {
-  const players = new Map();
-  const tournaments = new Map();
-  for (const player of (state.players || [])) {
-    if (player && player.id) players.set(String(player.id), clone(player));
+function stateFromSnapshots(players,tournaments){
+  const records=tournaments.docs.map(d=>d.data());
+  const current=records.filter(x=>x.status==='current'&&x.data);
+  if(current.length>1)throw Error('Hay más de un torneo activo en la nube. Revisá los datos antes de continuar.');
+  const state={
+    players:players.docs.map(d=>d.data()).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'es')),
+    history:records.filter(x=>x.status==='history'&&x.data).map(x=>x.data).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))),
+    tournament:current[0]?.data??null
+  };
+  return state;
+}
+// Server-only reads: a stale browser cache must never seed a write.
+// The revision is read on both sides of the collection reads.
+async function readConsistent(){
+  for(let attempt=0;attempt<5;attempt++){
+    const before=revisionOf(await getDocFromServer(revisionRef()));
+    const [players,tournaments]=await Promise.all([
+      getDocsFromServer(collection(db,'players')),getDocsFromServer(collection(db,'tournaments'))
+    ]);
+    const after=revisionOf(await getDocFromServer(revisionRef()));
+    if(before===after)return {state:stateFromSnapshots(players,tournaments),revision:after};
   }
-  for (const tournament of (state.history || [])) {
-    if (tournament && tournament.id) tournaments.set(String(tournament.id), { status: 'history', data: clone(tournament) });
-  }
-  if (state.tournament && state.tournament.id) {
-    tournaments.set(String(state.tournament.id), { status: 'current', data: clone(state.tournament) });
-  }
-  return { players, tournaments };
+  throw Error('Hay cambios continuos en el club. Intentá nuevamente.');
 }
-function stateFromCaches() {
-  const players = [...playerCache.values()].map(clone).sort((a,b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'));
-  const records = [...tournamentCache.values()].map(clone);
-  const history = records.filter(x => x.status === 'history' && x.data).map(x => x.data)
-    .sort((a,b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
-  const currentRecord = records.find(x => x.status === 'current' && x.data);
-  return { players, history, tournament: currentRecord ? currentRecord.data : null, hasData: players.length > 0 || history.length > 0 || !!currentRecord };
+async function loadState(){
+  const result=await readConsistent();
+  baseline=S.clone(result.state);revision=result.revision;
+  return {...S.clone(baseline),hasData:!!(baseline.players.length||baseline.history.length||baseline.tournament),revision};
 }
-async function loadState() {
-  const [playersSnapshot, tournamentsSnapshot] = await Promise.all([
-    getDocs(collection(db, 'players')),
-    getDocs(collection(db, 'tournaments'))
-  ]);
-  playerCache = new Map(playersSnapshot.docs.map(d => [d.id, d.data()]));
-  tournamentCache = new Map(tournamentsSnapshot.docs.map(d => [d.id, d.data()]));
-  return stateFromCaches();
+function write(next){
+  if(!baseline)throw Error('Primero cargá los datos del club.');
+  return S.commit({
+    transaction:fn=>runTransaction(db,fn),ref:(c,id)=>doc(db,c,id),
+    revisionRef:revisionRef(),timestamp:serverTimestamp
+  },baseline,next,revision);
 }
-async function commitOperations(operations) {
-  for (let i = 0; i < operations.length; i += 400) {
-    const batch = writeBatch(db);
-    for (const op of operations.slice(i, i + 400)) {
-      if (op.type === 'set') batch.set(op.ref, op.data);
-      else batch.delete(op.ref);
-    }
-    await batch.commit();
-  }
-}
-async function replaceState(state) {
-  const maps = mapsFromState(state);
-  const [playersSnapshot, tournamentsSnapshot] = await Promise.all([
-    getDocs(collection(db, 'players')),
-    getDocs(collection(db, 'tournaments'))
-  ]);
-  const operations = [];
-  for (const [id, data] of maps.players) operations.push({ type: 'set', ref: doc(db, 'players', id), data });
-  for (const oldDoc of playersSnapshot.docs) if (!maps.players.has(oldDoc.id)) operations.push({ type: 'delete', ref: oldDoc.ref });
-  for (const [id, data] of maps.tournaments) operations.push({ type: 'set', ref: doc(db, 'tournaments', id), data });
-  for (const oldDoc of tournamentsSnapshot.docs) if (!maps.tournaments.has(oldDoc.id)) operations.push({ type: 'delete', ref: oldDoc.ref });
-  await commitOperations(operations);
-  playerCache = maps.players;
-  tournamentCache = maps.tournaments;
+async function replaceState(state){
+  revision=await write(state);baseline=S.clone(state);
   emitStatus('synced');
 }
-async function flushState() {
-  if (!pendingState || syncInProgress || !auth?.currentUser) return;
-  const state = pendingState;
-  pendingState = null;
-  syncInProgress = true;
-  emitStatus('syncing');
-  try {
-    const maps = mapsFromState(state);
-    const operations = [];
-    for (const [id, data] of maps.players) {
-      if (CanchaRules.canonical(playerCache.get(id) ?? null) !== CanchaRules.canonical(data)) operations.push({ type: 'set', ref: doc(db, 'players', id), data });
+async function flushState(){
+  if(!pendingState||syncInProgress||blocked||!auth?.currentUser)return;
+  const next=pendingState,ownSession=session;
+  pendingState=null;syncInProgress=true;emitStatus('syncing');
+  try{
+    const committed=await write(next);
+    if(ownSession!==session)return;
+    revision=committed;baseline=S.clone(next);lastSyncError=null;deferredRemote=null;
+    emitStatus(pendingState?'syncing':'synced');
+  }catch(error){
+    if(ownSession!==session)return;
+    lastSyncError=error;pendingState??=next;
+    // Never retry stale edits or silently overwrite the winner of a conflict.
+    if(error.code==='cancha/conflict'){
+      blocked=true;emitStatus('conflict',error.message);
+    }else{
+      emitStatus('error',error.message||'No se pudo sincronizar.');
     }
-    for (const id of playerCache.keys()) if (!maps.players.has(id)) operations.push({ type: 'delete', ref: doc(db, 'players', id) });
-    for (const [id, data] of maps.tournaments) {
-      if (CanchaRules.canonical(tournamentCache.get(id) ?? null) !== CanchaRules.canonical(data)) operations.push({ type: 'set', ref: doc(db, 'tournaments', id), data });
+  }finally{
+    syncInProgress=false;
+    if(ownSession===session&&!blocked){
+      if(pendingState&&!lastSyncError)syncTimer=setTimeout(flushState,0);
+      else if(!pendingState)scheduleRefresh();
     }
-    for (const id of tournamentCache.keys()) if (!maps.tournaments.has(id)) operations.push({ type: 'delete', ref: doc(db, 'tournaments', id) });
-    await commitOperations(operations);
-    // El listener en tiempo real actualizará las cachés con la confirmación del servidor.
-    emitStatus('synced');
-    lastSyncError = null;
-  } catch (error) {
-    lastSyncError = error;
-    console.error('CANCHA: error al sincronizar con Firestore:', error);
-    emitStatus('error', error.message || 'No se pudo sincronizar.');
-    if(!pendingState)pendingState = state;
-  } finally {
-    syncInProgress = false;
-    if (pendingState) setTimeout(flushState, 900);
   }
 }
-function queueStateSync(state) {
-  pendingState = clone(state);
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(flushState, 650);
+function queueStateSync(state){
+  if(blocked)return;
+  pendingState=S.clone(state);clearTimeout(syncTimer);
+  syncTimer=setTimeout(flushState,350);
 }
-// Espera la confirmación del servidor antes de permitir un reinicio por actualización.
+function hasPending(){return !!(pendingState||syncInProgress||blocked)}
 async function flushForUpdate(){
   clearTimeout(syncTimer);
   const deadline=Date.now()+8000;
-  while(pendingState||syncInProgress){
-    if(!auth?.currentUser||Date.now()>=deadline)return false;
+  if(blocked)return false;
+  while(hasPending()){
+    if(!auth?.currentUser||blocked||Date.now()>=deadline)return false;
     if(pendingState&&!syncInProgress)void flushState();
     await new Promise(resolve=>setTimeout(resolve,120));
+    if(lastSyncError&&!syncInProgress)return false;
   }
   return !lastSyncError;
 }
-function startSync(onRemoteState) {
-  if (stopPlayers) stopPlayers();
-  if (stopTournaments) stopTournaments();
-  let playersReady = false;
-  let tournamentsReady = false;
-  const notify = () => {
-    if (!playersReady || !tournamentsReady) return;
-    clearTimeout(applyTimer);
-    applyTimer = setTimeout(() => { if(!pendingState&&!syncInProgress)onRemoteState(stateFromCaches()); }, 140);
-  };
-  stopPlayers = onSnapshot(collection(db, 'players'), snapshot => {
-    playerCache = new Map(snapshot.docs.map(d => [d.id, d.data()]));
-    playersReady = true;
-    if(!snapshot.metadata.hasPendingWrites)notify();
-  }, error => { console.error(error); emitStatus('error', error.message); });
-  stopTournaments = onSnapshot(collection(db, 'tournaments'), snapshot => {
-    tournamentCache = new Map(snapshot.docs.map(d => [d.id, d.data()]));
-    tournamentsReady = true;
-    if(!snapshot.metadata.hasPendingWrites)notify();
-  }, error => { console.error(error); emitStatus('error', error.message); });
+function scheduleRefresh(delay=150){
+  clearTimeout(applyTimer);
+  applyTimer=setTimeout(refresh,delay);
+}
+async function refresh(){
+  if(!remoteCallback||blocked||hasPending()||!auth?.currentUser)return;
+  if(refreshInProgress){refreshAgain=true;return}
+  refreshInProgress=true;
+  const ownSession=session;
+  try{
+    const result=deferredRemote??await readConsistent();
+    if(ownSession!==session||hasPending())return;
+    if(result.revision===revision&&S.same(result.state,baseline)){deferredRemote=null;emitStatus('synced');return;}
+    // A dialog or unsaved score field may be open. Keep the actual displayed
+    // revision until the UI accepts the fresh state.
+    if(remoteCallback(S.clone(result.state))===false){
+      deferredRemote=result;scheduleRefresh(1500);return;
+    }
+    baseline=S.clone(result.state);revision=result.revision;deferredRemote=null;emitStatus('synced');
+  }catch(error){if(ownSession===session)emitStatus('error',error.message)}
+  finally{
+    refreshInProgress=false;
+    if(refreshAgain){refreshAgain=false;scheduleRefresh()}
+  }
+}
+function startSync(onRemoteState){
+  stopRevision?.();remoteCallback=onRemoteState;
+  stopRevision=onSnapshot(revisionRef(),{includeMetadataChanges:true},snapshot=>{
+    if(snapshot.metadata.hasPendingWrites||snapshot.metadata.fromCache)return;
+    if(revisionOf(snapshot)!==revision){deferredRemote=null;scheduleRefresh();}
+  },error=>emitStatus('error',error.message));
+  scheduleRefresh();
+}
+function stopSync(){
+  session++;deferredRemote=null;stopRevision?.();stopRevision=null;remoteCallback=null;
+  clearTimeout(syncTimer);clearTimeout(applyTimer);baseline=null;pendingState=null;blocked=false;lastSyncError=null;
 }
 async function isAdmin() {
   const user = auth.currentUser;
   if (!user) return false;
-  const snapshot = await getDoc(doc(db, 'admins', user.uid));
+  const snapshot = await getDocFromServer(doc(db, 'admins', user.uid));
   return snapshot.exists() && snapshot.data().role === 'admin';
 }
 
@@ -197,20 +188,30 @@ try {
     saveClub(value){
       return setDoc(doc(db,'publicBoards','branding'),window.CanchaClub.normalize(value));
     },
+    createHDMI(){
+      const user=auth.currentUser;
+      if(!user)throw Error('Ingresá a CANCHA primero.');
+      return window.CanchaHDMI.createBridge({
+        transact:fn=>runTransaction(db,fn),ref:doc(db,'hdmiControl','current'),
+        listen:onSnapshot,timestamp:serverTimestamp,uid:user.uid
+      });
+    },
     startBoard(){
       publication?.close();
       publication=window.createPublication({db,doc,runTransaction,serverTimestamp,onSnapshot,project:window.canchaBoard});
       publication.listen();
       return publication;
     },
-    signOut() { publication?.close(); if (stopPlayers) stopPlayers(); if (stopTournaments) stopTournaments(); return signOut(auth); },
-    onAuthStateChanged(callback) { return onAuthStateChanged(auth, callback); },
+    signOut() { publication?.close(); stopSync(); return signOut(auth); },
+    onAuthStateChanged(callback) { return onAuthStateChanged(auth,user=>{if(!user){publication?.close();stopSync()}callback(user)}); },
     isAdmin,
     loadState,
     replaceState,
     startSync,
     queueStateSync,
-    flushForUpdate
+    flushForUpdate,
+    hasPending,
+    retrySync(){if(pendingState)return flushState();deferredRemote=null;scheduleRefresh(0)}
   });
   window.dispatchEvent(new Event('cancha-firebase-ready'));
 } catch (error) {
@@ -218,4 +219,4 @@ try {
   window.dispatchEvent(new CustomEvent('cancha-firebase-error', { detail: { message: 'No se pudo cargar Firebase. Revisá tu conexión a Internet y recargá CANCHA.' } }));
 }
 
-window.addEventListener('online', () => { if (pendingState) flushState(); });
+window.addEventListener('online',()=>{if(pendingState&&!blocked)flushState();else scheduleRefresh()});

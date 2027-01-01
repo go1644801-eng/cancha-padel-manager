@@ -1,0 +1,26 @@
+.remote-panel{display:grid;gap:13px;max-width:640px;margin:0 auto}
+.remote-display{background:linear-gradient(140deg,#12263c,#1e4153);color:#fff;padding:19px;border-radius:17px;display:grid;gap:10px;text-align:center}
+.remote-status{display:flex;align-items:center;justify-content:center;gap:8px;color:#d7e3f2;font-size:13px}
+#hdmiConnectionDot{width:9px;height:9px;border-radius:50%;background:#9aabba}
+#hdmiConnectionDot.live{background:#5bd6b0;box-shadow:0 0 0 3px #5bd6b028}
+.remote-screen-icon{font-size:40px;color:#83dec6;line-height:1}
+.remote-display h2{font-size:21px;margin:0;overflow-wrap:anywhere}
+.remote-display p{margin:0;color:#d0dce8;font-size:13px;line-height:1.5}
+.remote-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+.remote-controls{display:grid;gap:12px;padding:17px}
+.remote-controls h2{font-size:16px;color:var(--ink);margin:0}
+.remote-controls h2:not(:first-child){padding-top:12px;border-top:1px solid var(--line)}
+.remote-controls p{margin:0;font-size:13px;color:#506277}
+.remote-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.remote-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.remote-panel .btn{min-height:44px;white-space:normal;font-size:13px}
+.remote-wide{width:100%}
+.remote-feedback{border-radius:10px;background:#e9f2f7;padding:11px 13px;font-size:13px;color:#2c4c63;line-height:1.5;margin:0;overflow-wrap:anywhere}
+.remote-feedback.error{background:#fce8e7;color:#8a302d}
+.remote-range-head,.remote-range-labels{display:flex;justify-content:space-between;align-items:center;gap:7px;font-size:13px;color:#40546a}
+.remote-range-head output{font-weight:750;color:#183c35}
+.remote-range-labels{font-size:11px}
+.remote-controls input[type=range]{width:100%;accent-color:#288e77;min-height:32px;margin:0}
+.remote-label{font-size:13px;color:#40546a}
+.remote-panel .btn:disabled,.remote-panel input:disabled,.remote-panel select:disabled{opacity:.5;cursor:not-allowed}
+#hdmiDesktopStatus{color:#365e74!important;font-size:13px!important}

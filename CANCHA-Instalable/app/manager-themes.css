@@ -1,0 +1,77 @@
+/* Manager palettes are independent of the club's public screen and the HDMI renderer. */
+html[data-manager-theme="light"]{--bg:#f0f3f6;--surface:#fff;--ink:#22354a;--muted:#526477;--line:#cdd7e1;--navy:#293b50;--navy2:#3a5067;--mint:#80b8dc;--mint-dark:#235e83;--theme-tint:#e5eef6;--theme-accent-ink:#142f43}
+html[data-manager-theme="dark"]{color-scheme:dark;--bg:#111820;--surface:#202b36;--ink:#eef5fb;--muted:#b6c6d5;--line:#495969;--navy:#101820;--navy2:#314352;--mint:#8ad7c3;--mint-dark:#8ad7c3;--theme-tint:#2a3946;--theme-accent-ink:#102c29}
+html[data-manager-theme="rose"]{--bg:#f8eef2;--surface:#fffafd;--ink:#412838;--muted:#765165;--line:#e1c9d4;--navy:#48283c;--navy2:#684359;--mint:#edb5ca;--mint-dark:#93476c;--theme-tint:#f5e1e9;--theme-accent-ink:#472134}
+html[data-manager-theme="lavender"]{--bg:#f3effa;--surface:#fefcff;--ink:#352b4c;--muted:#635575;--line:#dcd1e9;--navy:#383050;--navy2:#544568;--mint:#c9b7eb;--mint-dark:#694b97;--theme-tint:#eae1f6;--theme-accent-ink:#32204e}
+html[data-manager-theme="ocean"]{--bg:#eaf3f8;--surface:#fafdff;--ink:#183b51;--muted:#426276;--line:#c9dce8;--navy:#163c56;--navy2:#2d5870;--mint:#91d3ee;--mint-dark:#246784;--theme-tint:#dcecf5;--theme-accent-ink:#173d53}
+html[data-manager-theme="forest"]{--bg:#edf4ec;--surface:#fcfefb;--ink:#284337;--muted:#4c6757;--line:#c9dbca;--navy:#244739;--navy2:#3a6050;--mint:#a9d6b5;--mint-dark:#366a47;--theme-tint:#e0eee0;--theme-accent-ink:#234433}
+html[data-manager-theme="sand"]{--bg:#f6f1e8;--surface:#fffdf8;--ink:#45382b;--muted:#6d5944;--line:#ded2bf;--navy:#4d3c30;--navy2:#725842;--mint:#e6cb99;--mint-dark:#80591f;--theme-tint:#eee3d0;--theme-accent-ink:#453119}
+/* Shared semantic colors. The original classic skin is intentionally preserved. */
+html[data-manager-theme]:not([data-manager-theme="classic"]){
+  --secondary:var(--muted);--slate:var(--ink);--teal:var(--mint-dark);
+  --theme-success:#155f45;--theme-success-bg:#e1f2e7;--theme-danger:#922c40;--theme-danger-bg:#fae3e8;
+  --theme-warning:#765219;--theme-warning-bg:#f8ebcc;--theme-info:#245b88;--theme-info-bg:#e3eff9;
+}
+html[data-manager-theme="dark"]:not([data-manager-theme="classic"]){
+  --theme-success:#a5e7bc;--theme-success-bg:#203d31;--theme-danger:#ffbec7;--theme-danger-bg:#492a36;
+  --theme-warning:#ffdf9c;--theme-warning-bg:#473c27;--theme-info:#bbdcff;--theme-info-bg:#273e55;
+}
+html[data-manager-theme]:not([data-manager-theme="classic"]) .topbar{background:var(--surface)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.sidebar,.manager-tabs,.toast){background:var(--navy);color:#fff}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.sidebar-note,.manager-tabs,.update-panel){border-color:var(--navy2)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.sidebar-footer,.nav-caption,.brand small,.sidebar-note,.nav-btn,.update-panel p){color:#e0e7ef}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.nav-btn.active,.nav-btn:hover,.manager-tabs .nav-btn.active,.update-app-btn,.update-panel,.update-actions button){background:var(--navy2);color:#fff}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.welcome,.remote-display,.club-settings-preview){background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.welcome-tag,.remote-screen-icon,.update-panel strong){color:var(--mint)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.welcome p,.remote-display p,.remote-status){color:#e1eaf2}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.brand-mark,.btn-accent,.update-actions button:first-child){background:var(--mint);color:var(--theme-accent-ink)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) .btn-accent:hover{background:var(--mint);filter:brightness(1.05)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) .btn-primary:hover{background:var(--navy2)}
+html[data-manager-theme="dark"] .btn-primary{background:#405b6b;color:#fff;border-color:#819aac}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.btn-light,.input,.score-box,.mini-control select,.player-row,.bracket-match,.match-card,.qualification-panel,.draft-pair-row,.draft-empty,.standings th,.cloud-card,.modal,#shareBoardDialog,#clubSettingsDialog,#publicBoardUrl){
+  background:var(--surface);border-color:var(--line);color:var(--ink)
+}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.btn-light:hover,.zone-head,.zone-match-list,.zone-fixtures,.competition-config,.edit-pair,.zone-summary,.pair-signup-block,.score-side,.roster-table th,.standings th,.bracket-side,.pill,.rank,.progress-track,.status:not(.done):not(.bye),.player-status.inactive){background:var(--theme-tint);border-color:var(--line);color:var(--ink)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.qual-row,.champion,.sum-config){background:var(--theme-success-bg);border-color:var(--line)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.step-num,.stat-icon,.empty-icon,.rank.qual){background:var(--theme-tint);color:var(--mint-dark)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.status.done,.status-tag.qualified,.player-status.active,.bracket-side.win,.notice.success,.cloud-message.success){background:var(--theme-success-bg);color:var(--theme-success);border-color:var(--line)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.btn-danger,.status-tag.eliminated,.draft-pair-row.invalid,.form-error:not(:empty),.dialog-notice,.cloud-message.error,.remote-feedback.error){background:var(--theme-danger-bg);color:var(--theme-danger);border-color:var(--line)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.status-tag.pending,.notice.warning,.sync-notice){background:var(--theme-warning-bg);color:var(--theme-warning);border-color:var(--line)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.notice,.cloud-message,.remote-feedback,.status.bye,.avatar){background:var(--theme-info-bg);color:var(--theme-info);border-color:var(--line)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.standings td,.roster-table td,.match-team,.draft-pair-name,.qualification-preview strong,.stat-number-cell){color:var(--ink)!important;border-color:var(--line)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.standings th,.score-table th,.stat-sub,.player-meta,.team-members,.field-label,.match-meta,.match-score,.zone-match-title,.round-heading,.round-heading-bar h4,.bracket-meta,.bracket-side.empty,.bracket-connector,.round-badge,.inline-score-label,.set-label,.score-dash,.modal-hint,.qualification-preview,.draft-pair-meta,.category-rule-note,.sum-note,.mini-control,.score-summary,.rest-note,.cloud-card p,.cloud-form label,.cloud-foot,.cloud-account,.save-indicator,.manager-access p,.manager-settings p,.remote-controls p,.remote-range-head,.remote-range-labels,.remote-label,#shareBoardDialog p,.champion span,.quick-add-player summary){color:var(--muted)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) .standings th{color:var(--muted)!important}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.score-box,.roster-table td:first-child){color:var(--ink)!important}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.match-team.winner,.score-table .winner,.club-settings-status,#shareBoardDialog #shareBoardStatus){color:var(--theme-success)!important}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.score-feedback,.draft-pair-error,.club-settings-status.error,#shareBoardDialog #shareBoardError,#unpublish){color:var(--theme-danger)!important}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.match-row,.bracket-score-editor,.quick-add-player,.zone-fixtures,.roster-table td){border-color:var(--line)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.remote-range-head output,#hdmiDesktopStatus){color:var(--ink)!important}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(input[type=range],input[type=checkbox],progress){accent-color:var(--mint-dark)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(button,input,select):focus-visible{outline:2px solid var(--mint-dark);outline-offset:2px}
+html[data-manager-theme]:not([data-manager-theme="classic"]) .cloud-gate{background:#0c1625dc}
+html[data-manager-theme]:not([data-manager-theme="classic"]) .manager-access img{background:#fff}
+html[data-manager-theme]:not([data-manager-theme="classic"]) .input::placeholder{color:var(--muted)}
+/* Explicit, keyboard-accessible theme picker with a real palette preview. */
+#appearanceDialog{width:min(670px,calc(100vw - 24px));max-height:90vh;overflow:auto;color:var(--ink);background:var(--surface)}
+.theme-section{margin:0;padding:0;border:0;min-width:0}
+.theme-section+ .theme-section{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+.theme-section legend{font-size:14px;font-weight:800;padding:0}
+.theme-section p{margin:7px 0 12px;font-size:12px;color:var(--muted);line-height:1.5}
+.theme-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.theme-choice{display:grid;gap:7px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;font-size:11px;font-weight:700;min-width:0}
+.theme-choice[aria-pressed="true"]{border:2px solid var(--mint-dark);padding:7px;box-shadow:0 0 0 2px var(--theme-tint,#e3f7f0)}
+.theme-choice[aria-pressed="true"] .theme-name:after{content:" ✓";color:var(--mint-dark)}
+.theme-choice:disabled{opacity:.55;cursor:not-allowed}
+.theme-preview{height:42px;display:flex;align-items:stretch;gap:3px;border-radius:6px;padding:5px;background:var(--preview-bg);overflow:hidden;border:1px solid #8794a466}
+.theme-preview i{width:27%;border-radius:3px;background:var(--preview-main);display:block}
+.theme-preview b{flex:1;border-radius:3px;background:var(--preview-card);display:grid;place-items:center;padding:3px}
+.theme-preview b:after{content:"";display:block;height:5px;width:76%;border-radius:3px;background:var(--preview-accent)}
+.theme-name{overflow-wrap:anywhere}
+.appearance-status{font-size:12px;color:var(--muted);line-height:1.5;min-height:18px;margin:10px 0 0}
+.appearance-status.error{color:var(--theme-danger,#922c40)}
+@media(max-width:570px){.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.theme-choice{min-height:62px}}
+/* Keep the primary hero CTA readable even with the legacy dark button overrides. */
+html[data-manager-theme]:not([data-manager-theme="classic"]) .welcome .btn-light{background:#ffffff18!important;color:#fff!important;border-color:#ffffff55!important}
+html[data-manager-theme]:not([data-manager-theme="classic"]) .cloud-brand small{color:var(--muted)}
+html[data-manager-theme]:not([data-manager-theme="classic"]) :is(.competition-checks input,.remote-controls input[type=range]){accent-color:var(--mint-dark)}
+html[data-manager-theme="dark"] .manager-access img{border-color:#8794a4}

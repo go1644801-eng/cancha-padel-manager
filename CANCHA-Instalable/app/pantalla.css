@@ -109,3 +109,13 @@ button:disabled{opacity:.45}
  .brand{font-size:19px;gap:8px}.club-logo{width:52px;height:52px;min-width:0;min-height:0}
  #clubBrandName{max-width:50vw}.heading{flex:0 0 100%}.title-line{gap:6px}#organizer{font-size:13px}.footer-info{width:100%}
 }
+/* HDMI-only presentation: public web controls and layout remain unchanged. */
+.hdmi-presentation #board{overflow:auto;min-height:0;scrollbar-width:thin}
+.hdmi-presentation:not(.hdmi-controls):not(.hdmi-pointer) footer nav,
+.hdmi-presentation:not(.hdmi-controls):not(.hdmi-pointer) #awardToggle,
+.hdmi-presentation:not(.hdmi-controls):not(.hdmi-pointer) #fullscreen{visibility:hidden}
+.hdmi-presentation:not(.hdmi-pointer){cursor:none}
+.hdmi-welcome{margin:auto;text-align:center;display:grid;gap:16px;padding:24px;width:100%;justify-items:center}
+.hdmi-welcome h2{font-size:clamp(24px,4vw,52px);color:var(--mint);letter-spacing:.06em}
+.hdmi-welcome strong{font-size:clamp(36px,6vw,88px);line-height:1.15;color:#f2f7ff;overflow-wrap:anywhere}
+.hdmi-welcome p{font-size:clamp(16px,2vw,30px);color:var(--muted)}
